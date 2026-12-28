@@ -1,6 +1,6 @@
 import { type RefObject } from 'react'
 import { gsap, ScrollTrigger, useGSAP } from '../../../lib/gsap'
-import { bindTilt, preloadPictures } from './motion'
+import { preloadPictures } from './motion'
 import { DAY, FOUNTAIN, GALLERY_ITEMS, GATE, HALL, NIGHT, OVERVIEW, ROOF } from '../../../constant/site'
 
 const MOTION = '(prefers-reduced-motion: no-preference)'
@@ -12,14 +12,14 @@ const MOBILE = '(max-width: 960px)'
  *
  * One GSAP matchMedia pass builds all scrubbed timelines on the shared
  * Lenis/GSAP ticker. Each section gets its own motion signature:
- *   Entrances   — arch leans out of depth, settles, then turns away
+ *   Entrances   — copy drifts past the fixed arch; photo glides inside the mask
  *   Facts       — stat columns rise and rotate up out of the page
  *   Spaces      — the room dollies toward the viewer while the copy floats forward
  *   Gardens     — picture cards swing inward from opposite sides with inner parallax
  *   Celebrations— horizontal rail + per-card coverflow tilt (in Occasions.tsx)
  *   Dining      — the pavilion panel turns in from the right while copy tracks left
  *   Amenities   — ground-plan image drifts inside its frame, markers pop by depth
- *   Gallery     — staggered 3D tile rise + pointer tilt (in Views.tsx)
+ *   Gallery     – staggered 3D tile rise (in Views.tsx)
  *   Location    — the gate panel turns in from the left, copy counter-tracks
  *   Invitation  — full-bleed frame parallax + copy lifting in depth
  *   Footer      — the panel scales up from 92% like a rising stage
@@ -34,7 +34,6 @@ export function useCinematics(root: RefObject<HTMLDivElement | null>) {
 
     const one = <T extends HTMLElement = HTMLElement>(scope: ParentNode, sel: string) => scope.querySelector<T>(sel)
     const all = <T extends HTMLElement = HTMLElement>(scope: ParentNode, sel: string) => Array.from(scope.querySelectorAll<T>(sel))
-    const unbindTilt = bindTilt(page)
 
     // Decode every section image ahead of scroll so no JPEG decodes mid-frame.
     preloadPictures([GATE, FOUNTAIN, HALL, ROOF, DAY, NIGHT, OVERVIEW, '/images/ref-well.jpeg', ...GALLERY_ITEMS.map(item => item.src)])
@@ -45,18 +44,13 @@ export function useCinematics(root: RefObject<HTMLDivElement | null>) {
       const scrub = (trigger: Element, start = 'top bottom', end = 'bottom top') => ({ ...wide, trigger, start, end })
       const peak = (trigger: Element, start: string, end: string) => ({ trigger, start, end, scrub: true })
 
-      // ---------- 1. Entrances: the arch settles out of depth ----------
+      // ---------- 1. Entrances: the arch stays fixed in its frame; the copy
+      // drifts past it while the photo glides inside the arch mask ----------
       const entrances = page.querySelector('#entrances')
       if (entrances) {
-        const card = one(entrances, '[data-entry-card]')
         const copy = one(entrances, '[data-entry-copy]')
-        if (card && copy) {
-          const lean = lite ? 11 : 20
-          gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: scrub(entrances) })
-            .fromTo(card, { rotationY: -lean, rotationX: lite ? 0 : 6, yPercent: lite ? 4 : 8, scale: lite ? 0.95 : 0.9, ...P(1100) },
-              { rotationY: 0, rotationX: 0, yPercent: 0, scale: 1, duration: 0.46, ease: 'power2.out', ...P(1100) }, 0)
-            .to(card, { rotationY: lite ? 7 : 13, rotationX: lite ? 0 : -4, yPercent: lite ? -4 : -8, scale: lite ? 0.97 : 0.95, duration: 0.54, ease: 'power1.in' }, 0.46)
-            .fromTo(copy, { y: lite ? 36 : 64 }, { y: lite ? -22 : -44, duration: 1 }, 0)
+        if (copy) {
+          gsap.fromTo(copy, { y: lite ? 36 : 64 }, { y: lite ? -22 : -44, duration: 1, ease: 'none', scrollTrigger: scrub(entrances) })
         }
       }
 
@@ -220,7 +214,9 @@ export function useCinematics(root: RefObject<HTMLDivElement | null>) {
       }
 
       // ---------- Shared: slow drift inside masked photography ----------
-      for (const photo of all(page, '[data-drift], #invitation [data-frame] > [data-picture], #dining [data-frame] > [data-picture]')) {
+      // Only the photo inside a frame moves; the frame's own box never grows
+      // or shifts, so the layout stays exactly where it was designed.
+      for (const photo of all(page, '[data-drift] > [data-picture], [data-drift] > img, #invitation [data-frame] > [data-picture], #dining [data-frame] > [data-picture]')) {
         if (!photo.parentElement) continue
         gsap.fromTo(photo, { yPercent: -4, scale: 1.1 }, {
           yPercent: 4, scale: 1.1, ease: 'none',
@@ -235,7 +231,6 @@ export function useCinematics(root: RefObject<HTMLDivElement | null>) {
 
     return () => {
       mm.revert()
-      unbindTilt()
     }
   }, { scope: root })
 }

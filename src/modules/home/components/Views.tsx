@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import sharedStyles from './Shared.module.css'
 import styles from './Views.module.css'
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ViewTransition, startTransition, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Expand, X } from 'lucide-react'
 import { DAY, FACADE, GALLERY_CATEGORIES, GALLERY_ITEMS, GATE, NIGHT, FOUNTAIN, type GalleryItem } from '../../../constant/site'
 import { getLenis } from '../../../hooks/useSmoothScroll'
@@ -94,18 +94,22 @@ export function Gallery({ full = false }: { full?: boolean }) {
   const items = GALLERY_ITEMS.filter(item => filter === 'All' || item.category === filter)
   const go = (step: number) => setCurrent(index => ((index ?? 0) + step + items.length) % items.length)
   const choose = (category: typeof filter) => {
-    setFilter(category)
+    // The transition lets React pair each tile by name so surviving photos
+    // glide to their new slot while the rest fade out and in.
+    startTransition(() => setFilter(category))
     if (full) history.replaceState(history.state, '', '/gallery?category=' + category.toLowerCase())
   }
   const Heading = full ? 'h1' : 'h2'
   const touch = useRef(0)
   function tile(item: GalleryItem, index: number) {
-    return <button key={item.id} data-tile data-tilt className={styles.tile} onClick={() => setCurrent(index)} aria-label={'Open ' + item.title}>
-      <span className={styles.tileMedia} data-tile-media>
-        <Picture src={item.src} alt={item.alt}/><PhotoLabel src={item.src}/>
-      </span>
-      <span className={styles.tileName}>{item.title}<Expand size={18}/></span>
-    </button>
+    return <ViewTransition key={item.id} name={'tile-' + item.id} share="gallery-tile" update="gallery-tile" enter="gallery-tile" exit="gallery-tile">
+      <button data-tile className={styles.tile} onClick={() => setCurrent(index)} aria-label={'Open ' + item.title}>
+        <span className={styles.tileMedia} data-tile-media>
+          <Picture src={item.src} alt={item.alt}/><PhotoLabel src={item.src}/>
+        </span>
+        <span className={styles.tileName}>{item.title}<Expand size={18}/></span>
+      </button>
+    </ViewTransition>
   }
   const visible = full ? items : items.slice(0,6)
   return <section data-wrap className={clsx(sharedStyles.wrap, sharedStyles.section)} id="gallery">

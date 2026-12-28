@@ -58,21 +58,10 @@
   border-color: var(--champagne);
 }
 
-/* Entrances depth stage: the card leans in 3D while the pointer tilts it locally. */
-.entryFigure {
-  perspective: 1200px;
-}
-
-.entryCard {
-  position: relative;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
+/* Entrances: the arch frame never scales or shifts; motion stays inside it. */
+.entryCard,
 .entryTilt {
   position: relative;
-  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  will-change: transform;
 }
 
 /* ---------- Facts strip ---------- */
@@ -228,12 +217,12 @@
   object-fit: cover;
 }
 
-/* The site plan, the popped markers and the pointer tilt all live in one
-   3D stage so the pins travel with the ground when it leans. */
+/* The site plan and the popped markers share one stage so the pins travel
+   with the ground while it drifts. */
 .facilityStage {
   position: absolute;
   inset: 0;
-  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.05);
+  transform: scale(1.05);
   will-change: transform;
 }
 
@@ -484,7 +473,7 @@
 }
 
 @keyframes settle {
-  from { opacity: 0.4; scale: 1.065; }
+  from { opacity: 0.4; }
 }
 
 @keyframes ripple {

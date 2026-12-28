@@ -3,7 +3,7 @@ import sharedStyles from './Shared.module.css'
 import viewsStyles from './Views.module.css'
 import styles from './Spaces.module.css'
 import tourStyles from './Tour.module.css'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Box, Minus, Plus, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { HALL, ROOF } from '../../../constant/site'
 import { Dialog, PhotoLabel, Picture } from './Views'
@@ -32,6 +32,16 @@ function Explorer({ index, close }: { index: number; close: () => void }) {
   const clamp = (v: number) => Math.max(-1, Math.min(1, v))
   const reset = () => { setAngle(0); setTilt(0); setZoom(0.32) }
 
+  const refresh = useCallback(() => {
+    const el = host.current
+    if (!el) return
+    const view = views[active]
+    if (camera.current) camera.current.show(el, view.src, zoom, angle, tilt)
+    else el.style.transform = 'scale(' + (1 + zoom * 0.55) + ') translate(' + angle * 8 + '%, ' + tilt * 8 + '%)'
+  }, [active, angle, tilt, zoom])
+
+  // The WebGL photo stage is created once when the viewer opens, never while
+  // the page is merely being scrolled.
   useLayoutEffect(() => {
     let live = true
     const hostEl = host.current
@@ -46,21 +56,14 @@ function Explorer({ index, close }: { index: number; close: () => void }) {
       camera.current?.dispose()
       camera.current = null
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  const refresh = () => {
-    const el = host.current
-    if (!el) return
-    const view = views[active]
-    if (camera.current) camera.current.show(el, view.src, zoom, angle, tilt)
-    else el.style.transform = 'scale(' + (1 + zoom * 0.55) + ') translate(' + angle * 8 + '%, ' + tilt * 8 + '%)'
-  }
 
   useLayoutEffect(() => {
     refresh()
     window.addEventListener('resize', refresh)
     return () => window.removeEventListener('resize', refresh)
-  }, [angle, tilt, zoom, active])
+  }, [refresh])
 
   return <Dialog className={viewsStyles.explorer} label="Explore spaces" close={close}>
     <button className={clsx(sharedStyles.close, sharedStyles.circle)} onClick={close} aria-label="Exit viewer"><X /></button>

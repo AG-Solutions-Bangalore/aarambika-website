@@ -104,7 +104,7 @@ export function Entrances({ open }: { open: OpenForm }) {
   const [active, setActive] = useState(0)
   const src = active ? FOUNTAIN : GATE
   return <section data-wrap className={clsx(styles.entry, sharedStyles.section, sharedStyles.wrap, sharedStyles.split)} id="entrances">
-    <figure className={clsx(sharedStyles.arch, styles.entryFigure)} data-tilt>
+    <figure className={clsx(sharedStyles.arch, styles.entryFigure)}>
       <div className={styles.entryCard} data-entry-card>
         <div className={styles.entryTilt}>
           <div data-frame data-drift className={sharedStyles.frame}><Picture key={src} src={src} alt={ENTRANCES[active].headline} /></div>
@@ -170,7 +170,7 @@ export function Amenities({ full = false }: { full?: boolean }) {
   const Heading = full ? 'h1' : 'h2'
   return <section data-wrap className={clsx(sharedStyles.wrap, sharedStyles.section, sharedStyles.split, styles.facilities)} id="amenities">
     <figure data-facility-figure>
-      <div className={styles.facilityStage} data-facility-stage data-tilt>
+      <div className={styles.facilityStage} data-facility-stage>
         <Picture src={OVERVIEW} alt="Illustrative view of the grounds" />
         {FACILITIES.map((item, index) => <button style={{ left: item.x + '%', top: item.y + '%', '--i': index } as CSSProperties} key={item.id} aria-pressed={item === active} aria-label={'Show ' + item.label} className={styles.marker} onClick={() => setActive(item)}><Plus /></button>)}
       </div>

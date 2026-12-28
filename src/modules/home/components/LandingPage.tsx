@@ -106,7 +106,7 @@ function Footer({ open, home }: { open: OpenForm; home: boolean }) {
             <button onClick={() => open({ kind: 'booking' })}><FlipText>Booking</FlipText></button>
             <button onClick={() => open({ kind: 'enquire' })}><FlipText>Enquiry</FlipText></button>
           </div>
-          <a className={sharedStyles.circle} aria-label="Back to top" href={home ? '#top' : '/'}><ArrowUp /></a>
+          <a className={sharedStyles.circle} data-magnet aria-label="Back to top" href={home ? '#top' : '/'}><ArrowUp /></a>
         </div>
         <FluidWordmark text="Aarambika" />
         <div className={styles.copyright}><span>© {year} Aarambika</span><a href="/privacy"><FlipText>Privacy notice</FlipText></a></div>
@@ -201,6 +201,7 @@ function SitePage({ path }: { path: string }) {
     now >= Date.parse(import.meta.env.VITE_PREVIEW_START) && now < Date.parse(import.meta.env.VITE_PREVIEW_END)
   return <div ref={root} data-journey={home || undefined} data-inner-page={!home || undefined} className={home ? sharedStyles.journey : sharedStyles.innerPage}>
     <a href="#main" className={sharedStyles.skip}>Skip to content</a>
+    <span className="mousefollower" aria-hidden="true" />
     {home && notice && <div data-notice className={sharedStyles.notice}>{SITE_META.announcement}
       <button onClick={() => open({ kind: 'enquire', message: SITE_META.announcementPrefill })}>Request a visit <ArrowUpRight /></button></div>}
     <header className={menu ? styles.menuActive : ''}>

@@ -42,15 +42,12 @@
   text-align: left;
 }
 
-/* Media layer tilts in 3D toward the pointer; the button itself is animated
-   by the scroll batch entrance. */
+/* Media layer is animated by the scroll batch entrance and reveal pass. */
 .tileMedia {
   position: absolute;
   inset: 0;
   display: block;
   overflow: hidden;
-  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.03);
-  will-change: transform;
 }
 
 .tile img,

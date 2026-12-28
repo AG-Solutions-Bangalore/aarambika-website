@@ -4,6 +4,7 @@
  * writes only CSS custom properties / composited transforms.
  */
 
+
 export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -12,65 +13,6 @@ export function prefersReducedMotion(): boolean {
 export function canHover(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia &&
     window.matchMedia('(hover: hover) and (pointer: fine)').matches
-}
-
-/**
- * Delegated 3D tilt: sections mark an element with data-tilt and CSS composes
- * rotateX/rotateY from --tilt-x / --tilt-y. At most one rAF write per frame.
- */
-export function bindTilt(root: HTMLElement, selector = '[data-tilt]', max = 6): () => void {
-  if (!canHover() || prefersReducedMotion()) return () => {}
-  let active: HTMLElement | null = null
-  let pending: PointerEvent | null = null
-  let raf = 0
-
-  const clear = (el: HTMLElement | null) => {
-    if (!el) return
-    el.style.removeProperty('--tilt-x')
-    el.style.removeProperty('--tilt-y')
-  }
-
-  const apply = () => {
-    raf = 0
-    const event = pending
-    pending = null
-    if (!event) return
-    const el = event.target instanceof Element ? event.target.closest<HTMLElement>(selector) : null
-    if (el !== active) {
-      clear(active)
-      active = el
-    }
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    if (!rect.width || !rect.height) return
-    const px = (event.clientX - rect.left) / rect.width - 0.5
-    const py = (event.clientY - rect.top) / rect.height - 0.5
-    const x = (-py * max * 2).toFixed(2) + 'deg'
-    const y = (px * max * 2).toFixed(2) + 'deg'
-    if (el.style.getPropertyValue('--tilt-x') !== x) el.style.setProperty('--tilt-x', x)
-    if (el.style.getPropertyValue('--tilt-y') !== y) el.style.setProperty('--tilt-y', y)
-  }
-
-  const onMove = (event: PointerEvent) => {
-    if (event.pointerType === 'touch') return
-    pending = event
-    if (!raf) raf = requestAnimationFrame(apply)
-  }
-  const onLeave = () => {
-    pending = null
-    clear(active)
-    active = null
-  }
-
-  root.addEventListener('pointermove', onMove, { passive: true })
-  root.addEventListener('pointerleave', onLeave, { passive: true })
-  return () => {
-    cancelAnimationFrame(raf)
-    root.removeEventListener('pointermove', onMove)
-    root.removeEventListener('pointerleave', onLeave)
-    clear(active)
-    active = null
-  }
 }
 
 /** Run work when the browser is idle (falls back to a short timeout). */

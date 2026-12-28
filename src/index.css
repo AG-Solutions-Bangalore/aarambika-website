@@ -188,11 +188,74 @@
   }
 }
 
+/* ==========================================================================
+   View transitions (cross-document page changes + in-page React transitions)
+   ========================================================================== */
+
+/* Shery's magnet nudges a custom-cursor node on hover; keep a dormant one so it
+   stays quiet while the real interaction happens on the buttons themselves. */
+.mousefollower {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: top left;
+}
+
+/* Each page load is a cross-document view transition: the old page sinks away
+   while the new one settles in, so moving between pages stops feeling abrupt. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: page-out 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: page-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
+/* Gallery tiles keep their identity while the filter rearranges the grid. */
+::view-transition-group(.gallery-tile) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: clip;
+  border-radius: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
+  }
+
+  @view-transition {
+    navigation: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.001ms !important;
   }
 }

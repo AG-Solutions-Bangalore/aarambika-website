@@ -35,7 +35,6 @@ export function Occasions({ open, full = false }: {open: OpenForm; full?: boolea
       const end = x >= distance - 2
       setEdges(old => old.start === start && old.end === end ? old : {start,end})
       if (reducedMotion) return
-      panel.style.setProperty('--progress', String((width + x) / Math.max(1, width + distance)))
       // Coverflow depth: each card turns and recedes with its distance from
       // the viewport centre. CSS composes the three custom properties, so a
       // scroll frame only writes numbers (no layout reads, no class churn).
@@ -139,8 +138,8 @@ export function Occasions({ open, full = false }: {open: OpenForm; full?: boolea
       <div className={sharedStyles.rowTitle}>
         <Heading>What brings <em>you together?</em></Heading>
         {!full && !(edges.start && edges.end) && <div data-actions className={sharedStyles.actions}>
-          <button className={sharedStyles.circle} disabled={edges.start} aria-label="Previous occasion" onClick={() => step(-1)}><ArrowLeft/></button>
-          <button className={sharedStyles.circle} disabled={edges.end} aria-label="Next occasion" onClick={() => step(1)}><ArrowRight/></button>
+          <button className={sharedStyles.circle} data-magnet disabled={edges.start} aria-label="Previous occasion" onClick={() => step(-1)}><ArrowLeft/></button>
+          <button className={sharedStyles.circle} data-magnet disabled={edges.end} aria-label="Next occasion" onClick={() => step(1)}><ArrowRight/></button>
         </div>}
       </div>
       <div data-occasion-row className={styles.occasionRow} ref={row} data-lenis-prevent-horizontal

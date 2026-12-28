@@ -27,13 +27,6 @@
   touch-action: pan-y pinch-zoom;
 }
 
-.occasions[data-track] .occasionPanel::after {
-  content: '';
-  height: 2px;
-  margin-top: 16px;
-  background: linear-gradient(to right, var(--gold-ink) 0 0) left / calc(100% * var(--progress, 0)) 100% no-repeat, var(--line);
-}
-
 .word {
   white-space: nowrap;
 }
@@ -50,6 +43,12 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   padding-bottom: 8px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.occasionRow::-webkit-scrollbar {
+  display: none;
 }
 
 .occasionRow article {
