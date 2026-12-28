@@ -200,7 +200,7 @@ export const DEFAULT_FACADE_CONFIG: FacadeConfig = {
   exposure: 0.92,
   toneMapping: 'ACESFilmic',
   envIntensity: 0.8,
-  bloomEnabled: true,
+  bloomEnabled: false,
   bloomThreshold: 4,
   bloomIntensity: 0.08,
   bloomRadius: 0.46,

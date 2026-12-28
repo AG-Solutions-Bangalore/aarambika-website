@@ -96,7 +96,7 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
     let raf = 0
     let renderer: THREE.WebGLRenderer
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true })
+      renderer = new THREE.WebGLRenderer({ antialias: false })
     } catch {
       queueMicrotask(() => {
         if (!disposed) setFailed(true)
@@ -113,7 +113,11 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
       saveToastTimer = window.setTimeout(() => notify('Auto-saved'), 450)
     }
 
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35))
+    const coarsePointer = matchMedia('(pointer: coarse)').matches
+    const basePixelCap = coarsePointer ? 1.25 : 1.35
+    let renderScale = 1
+    const applyPixelRatio = () => renderer.setPixelRatio(Math.min(devicePixelRatio, basePixelCap) * renderScale)
+    applyPixelRatio()
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = TONE_MAP[cfg.toneMapping] ?? THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = cfg.exposure
@@ -125,10 +129,10 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(cfg.fov, 1, 0.1, 2000)
-    // Keep the direct MSAA path on small screens and GPUs without floating-point targets.
-    const post = el.clientWidth >= 960 && renderer.extensions.has('EXT_color_buffer_float')
+    // Bloom is opt-in: the direct renderer path is far cheaper on integrated GPUs and phones.
+    const post = cfg.bloomEnabled && el.clientWidth >= 960 && renderer.extensions.has('EXT_color_buffer_float')
     const composer = post ? new EffectComposer(renderer, {
-      frameBufferType: THREE.HalfFloatType, multisampling: Math.min(4, renderer.capabilities.maxSamples),
+      frameBufferType: THREE.HalfFloatType, multisampling: 0,
     }) : null
     const tone = composer ? new ToneMappingEffect({ mode: POST_TONE[cfg.toneMapping] }) : null
     const bloom = composer
@@ -276,7 +280,7 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
     const fill = new THREE.DirectionalLight(cfg.fillColor, cfg.fillIntensity)
     fill.position.set(cfg.fillX, cfg.fillY, cfg.fillZ)
     fill.castShadow = cfg.shadows
-    fill.shadow.mapSize.set(1024, 1024)
+    fill.shadow.mapSize.set(512, 512)
     Object.assign(fill.shadow.camera, { left: -17, right: 17, top: 14, bottom: -17, near: 1, far: 85 })
     fill.shadow.camera.updateProjectionMatrix()
     fill.shadow.normalBias = .032
@@ -288,7 +292,7 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
     const sun = new THREE.DirectionalLight(cfg.sunColor, cfg.sunIntensity)
     sun.position.set(cfg.sunStartX, cfg.sunStartY, cfg.sunStartZ)
     sun.castShadow = cfg.shadows
-    const shadowSize = el.clientWidth < 820 ? 1024 : 2048
+    const shadowSize = el.clientWidth < 820 ? 512 : 1024
     sun.shadow.mapSize.set(shadowSize, shadowSize)
     Object.assign(sun.shadow.camera, {
       left: -56,
@@ -385,6 +389,7 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
       sun.castShadow = cfg.shadows
       sun.shadow.bias = cfg.shadowBias
       sun.shadow.normalBias = cfg.shadowNormalBias
+      sun.shadow.needsUpdate = true
 
       hemi.color.set(cfg.hemiSkyColor)
       hemi.groundColor.set(cfg.hemiGroundColor)
@@ -507,6 +512,56 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
     const glbLawnMats: THREE.MeshStandardMaterial[] = []
     let autoStart = performance.now()
     let lastPct = -1
+    // The source GLB repeats 25 unique plant meshes across 284 nodes (512 draw calls).
+    // Re-pack the whole "Trees" subtree into InstancedMesh batches with the same
+    // local transforms so the GPU sees ~50 draws instead of ~500.
+    const batchStaticFlora = (root: THREE.Object3D) => {
+      const trees = root.getObjectByName('Trees')
+      if (!trees) return
+      root.updateMatrixWorld(true)
+      const invModel = new THREE.Matrix4().copy(root.matrixWorld).invert()
+      const local = new THREE.Matrix4()
+      type Batch = {
+        geometry: THREE.BufferGeometry
+        material: THREE.Material
+        castShadow: boolean
+        tree: boolean
+        grass: boolean
+        matrices: THREE.Matrix4[]
+      }
+      const buckets = new Map<string, Batch>()
+      const sources: THREE.Mesh[] = []
+      trees.traverse((o) => { if (o instanceof THREE.Mesh) sources.push(o) })
+      for (const mesh of sources) {
+        const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
+        if (!mat || !mesh.geometry) continue
+        const nm = (mesh.name || '').replace(/_/g, ' ')
+        const tree = /big tree|coconut palm|courtyard tree|island tree|tree small|tropical plant|shrub|periwinkle/i.test(nm)
+        const grass = mat.name === 'Grass blades'
+        const key = `${mesh.geometry.uuid}|${mat.uuid}|${mesh.castShadow ? 1 : 0}|${tree ? 1 : 0}|${grass ? 1 : 0}`
+        let b = buckets.get(key)
+        if (!b) {
+          b = { geometry: mesh.geometry, material: mat, castShadow: mesh.castShadow, tree, grass, matrices: [] }
+          buckets.set(key, b)
+        }
+        local.multiplyMatrices(invModel, mesh.matrixWorld)
+        b.matrices.push(local.clone())
+      }
+      for (const mesh of sources) mesh.removeFromParent()
+      glbTreeMeshes.length = 0
+      glbGrassMeshes.length = 0
+      for (const b of buckets.values()) {
+        const im = new THREE.InstancedMesh(b.geometry, b.material, b.matrices.length)
+        im.castShadow = b.castShadow
+        im.receiveShadow = true
+        b.matrices.forEach((m, i) => im.setMatrixAt(i, m))
+        im.instanceMatrix.needsUpdate = true
+        im.computeBoundingSphere()
+        root.add(im)
+        if (b.tree) glbTreeMeshes.push(im)
+        if (b.grass) glbGrassMeshes.push(im)
+      }
+    }
     const draco = new DRACOLoader()
     draco.setDecoderPath('/draco/')
     draco.preload()
@@ -517,9 +572,11 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
       (gltf) => {
         gltf.scene.traverse((o) => {
           if (o instanceof THREE.Mesh) {
-            o.castShadow = true
+            // Tiny ground cover never reads clearly in the shadow map; skip it in the depth pass.
+            const nm = (o.name || '').replace(/_/g, ' ')
+            o.castShadow = !/grass bermuda|grass medium|shrub 03|shrub sorrel|periwinkle/i.test(nm)
             o.receiveShadow = true
-            if (/big tree|coconut palm|courtyard tree|island tree|tree small|tropical plant|shrub_|periwinkle/i.test(o.name)) {
+            if (/big tree|coconut palm|courtyard tree|island tree|tree small|tropical plant|shrub|periwinkle/i.test(nm)) {
               glbTreeMeshes.push(o)
             }
             const mats = Array.isArray(o.material) ? o.material : [o.material]
@@ -563,6 +620,7 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
           const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy())
           pbrHandle = upgradeGltfPbr(model, scene.environment, maxAniso, manager)
           gardenEnv = createGardenEnvironment(scene, model, windTime, { groundY: 0, maxAniso, manager, pbr: pbrHandle })
+          batchStaticFlora(model)
           glbTreeMeshes.forEach((m) => { m.visible = cfg.glbTreesVisible })
           glbGrassMeshes.forEach((m) => { m.visible = cfg.glbGrassBladesVisible })
           gardenEnv.setOptions({
@@ -910,7 +968,10 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
     const hero = root.closest('[data-hero]')
     let previous = performance.now()
     let lastSun = -1
-    let lastShadowRefresh = 0
+    let lastShadowRefresh = -1e9
+    let perfWindowStart = 0
+    let perfCount = 0
+    const perfSamples = new Float32Array(30)
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw)
 
@@ -999,10 +1060,11 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
         gardenEnv?.update(windTime.value)
       }
       fly.setVisible?.(cfg.birdsVisible)
-      // Update shadows every frame during sun sweep, then throttle ~15 FPS while wind sways trees.
+      // Refresh shadows only occasionally while the sun moves during the intro
+      // (its motion is subtle), then freeze them so wind sway never triggers depth passes.
       const sunMoving = !hero || p !== lastSun
-      sun.shadow.autoUpdate = sunMoving
-      if (!sunMoving && !reduced && cfg.windEnabled && cfg.shadows && now - lastShadowRefresh > 65) {
+      sun.shadow.autoUpdate = false
+      if (sunMoving && now - lastShadowRefresh > 120) {
         sun.shadow.needsUpdate = true
         lastShadowRefresh = now
       }
@@ -1011,8 +1073,25 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
       gardenEnv?.cull(camera, sun, fill)
       if (composer) composer.render(delta)
       else renderer.render(scene, camera)
+      // Adaptive resolution: once the intro has settled, step the pixel ratio down
+      // if a low-end GPU still can't hold ~60fps.
+      if (presented && perfWindowStart > 0 && now >= perfWindowStart) {
+        perfSamples[perfCount++] = elapsed * 1000
+        if (perfCount >= perfSamples.length) {
+          const sorted = Array.from(perfSamples).sort((a, b) => a - b)
+          const median = sorted[Math.floor(sorted.length / 2)]
+          if (median > 17.8 && renderScale > 0.8) {
+            renderScale = Math.max(0.8, renderScale - 0.1)
+            applyPixelRatio()
+            if (composer) composer.setSize(el.clientWidth, el.clientHeight)
+          }
+          perfCount = 0
+        }
+      }
       if (!presented) {
         presented = true
+        const introMs = cfg.mode === 'auto' && !reduced ? (cfg.autoDuration + cfg.autoHold) * 1000 + 500 : 1500
+        perfWindowStart = now + introMs
         stage.parentElement?.style.setProperty('--download', '1')
         onProgressRef.current?.(1)
         renderer.domElement.style.opacity = '1'

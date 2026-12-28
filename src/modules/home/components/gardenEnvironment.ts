@@ -530,7 +530,7 @@ export function createGardenEnvironment(
   // the horizon reads as continuous woodland without exploding the triangle budget.
   let attempts = 0
   const maxAttempts = 13000
-  const treeCaps = { big: 84, palm: 340, island: 230, small: 66 }
+  const treeCaps = { big: 34, palm: 110, island: 66, small: 20 }
   const totalScattered = () =>
     bigTreeSpots.length + palmSpots.length + islandTreeSpots.length + smallTreeSpots.length
   const addScatter = (kind: keyof typeof treeCaps, x: number, y: number, z: number, yaw: number, s: number): boolean => {
@@ -554,7 +554,7 @@ export function createGardenEnvironment(
     ['palm', 'big', 'island'],
     ['island', 'palm', 'big'],
   ]
-  while (attempts < maxAttempts && totalScattered() < 720) {
+  while (attempts < maxAttempts && totalScattered() < 230) {
     attempts++
     // Band 1 packs the forest right beyond the lawn, band 2 builds the mid-distance
     // woodland, band 3 thins into the misted horizon grove.
@@ -631,15 +631,15 @@ export function createGardenEnvironment(
     const yaw = rng() * Math.PI * 2
     const pick = rng()
     const item: Placement = { x, y, z, yaw, sx: scale, sy: scale * (0.88 + rng() * 0.26), sz: scale }
-    if (pick < 0.28) shrub02Spots.push(item)
-    else if (pick < 0.56) shrub03Spots.push(item)
-    else if (pick < 0.8) sorrelSpots.push(item)
+    if (pick < 0.22) shrub02Spots.push(item)
+    else if (pick < 0.52) shrub03Spots.push(item)
+    else if (pick < 0.78) sorrelSpots.push(item)
     else tropicalSpots.push(item)
   }
 
   // Organic road-verge beds (left & right of the main entrance).
-  for (let i = 0; i < 95; i++) {
-    const leftSide = i < 32
+  for (let i = 0; i < 48; i++) {
+    const leftSide = i < 16
     const x = leftSide
       ? THREE.MathUtils.lerp(-38, -19.2, rng())
       : THREE.MathUtils.lerp(3.6, 34, rng())
@@ -674,11 +674,11 @@ export function createGardenEnvironment(
   const meadowMediumSpots: Placement[] = []
   const meadowShrubSpots: Placement[] = []
   const meadowSorrelSpots: Placement[] = []
-  const meadowCaps = { grass: 1800, medium: 420, shrub: 300, sorrel: 300 }
+  const meadowCaps = { grass: 520, medium: 130, shrub: 85, sorrel: 85 }
   const meadowTotal = () =>
     meadowGrassSpots.length + meadowMediumSpots.length + meadowShrubSpots.length + meadowSorrelSpots.length
   let coverAttempts = 0
-  while (coverAttempts < 14000 && meadowTotal() < 2820) {
+  while (coverAttempts < 14000 && meadowTotal() < 820) {
     coverAttempts++
     const band = rng()
     const r = band < 0.55
@@ -862,8 +862,8 @@ export function createGardenEnvironment(
         })
       }
       // Natural fern clusters along garden borders, road verges & flanking framing palms.
-      for (let i = 0; i < 42; i++) {
-        const left = i < 16
+      for (let i = 0; i < 26; i++) {
+        const left = i < 10
         const x = left
           ? THREE.MathUtils.lerp(-29, -18.8, rng())
           : THREE.MathUtils.lerp(3.2, 24, rng())
