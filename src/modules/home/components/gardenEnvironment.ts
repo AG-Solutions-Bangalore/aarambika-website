@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { createPbrLibrary, type PbrUpgradeHandle } from './pbrMaterials'
 
@@ -92,25 +91,6 @@ function distToSegment(
   const t = lenSq > 0 ? THREE.MathUtils.clamp(((px - ax) * vx + (pz - az) * vz) / lenSq, 0, 1) : 0
   return Math.hypot(px - (ax + vx * t), pz - (az + vz * t))
 }
-
-/**
- * Real ready-made distant mountain range (Innerscene "Mountain range", CC0 public domain,
- * `/models/mountain-range.glb`, 6 km painted alpine terrain) repeated in a ring around
- * the estate beyond the procedural terrain plane so the horizon reads as real mountains.
- */
-const MOUNTAIN_ASSET_URL = '/models/mountain-range.glb'
-// Closer, taller alpine ring enclosing the horizon while keeping foothills >= 150m from estate
-// and the optical sun corridor (azimuth ~327°, elev 16.7°) cleanly above Tile 7's ridge.
-const MOUNTAIN_TILES: Array<{ ang: number; mid: number; scale: number }> = [
-  { ang: 0.15, mid: 515, scale: 0.128 },
-  { ang: 0.94, mid: 525, scale: 0.132 },
-  { ang: 1.72, mid: 505, scale: 0.126 },
-  { ang: 2.51, mid: 530, scale: 0.134 },
-  { ang: 3.29, mid: 515, scale: 0.128 },
-  { ang: 4.08, mid: 520, scale: 0.124 },
-  { ang: 4.86, mid: 495, scale: 0.134 },
-  { ang: 5.65, mid: 520, scale: 0.118 },
-]
 
 interface FloraPrototype {
   name: string
@@ -391,15 +371,7 @@ export function createGardenEnvironment(
   terrain.receiveShadow = true
   group.add(terrain)
 
-  // Real ready-made alpine mountain range ring beyond the terrain plane (CC0 GLB,
-  // lit with its baked normal map and soft aerial fill so ridges catch sunrise relief).
-  const mountainsGroup = new THREE.Group()
-  mountainsGroup.name = 'aarambika-mountain-range'
-  group.add(mountainsGroup)
-  // A sphere around an entire ridge often contains the camera. Test its
-  // local box instead. These static background tiles cast no shadows.
   const projectionView = new THREE.Matrix4()
-  const localClip = new THREE.Matrix4()
   const frustum = new THREE.Frustum()
   const cull = (camera: THREE.Camera, sun: THREE.DirectionalLight, fill: THREE.DirectionalLight) => {
     camera.updateMatrixWorld()
@@ -413,91 +385,7 @@ export function createGardenEnvironment(
       }
     }
     for (const batch of plants) batch(frustum, sun, fill)
-    if (!mountainsGroup.visible) return
-    for (const tile of mountainsGroup.children) {
-      frustum.setFromProjectionMatrix(localClip.multiplyMatrices(projectionView, tile.matrixWorld))
-      for (const part of tile.children) {
-        if (part instanceof THREE.Mesh) part.visible = frustum.intersectsBox(part.geometry.boundingBox)
-      }
-    }
   }
-  const mountainRng = mulberry32(7741)
-  new GLTFLoader(cfg.manager)
-    .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(MOUNTAIN_ASSET_URL)
-    .then((gltf) => {
-      if (disposed) {
-        gltf.scene.traverse((o) => {
-          if (!(o instanceof THREE.Mesh)) return
-          o.geometry.dispose()
-          for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose()
-        })
-        return
-      }
-      gltf.scene.updateMatrixWorld(true)
-      // Reuse GLB geometry & normal map with a lit fog-free PBR material + soft emissive lift
-      // so shadowed flanks keep atmospheric depth instead of crushing black.
-      const paintedCache = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>()
-      const parts: Array<{ geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial }> = []
-      gltf.scene.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return
-        const src = (Array.isArray(o.material) ? o.material[0] : o.material) as THREE.MeshStandardMaterial
-        let painted = paintedCache.get(src)
-        if (!painted) {
-          const tint = src.color ? src.color.clone() : new THREE.Color('#ffffff')
-          tint.setRGB(tint.r * 1.04, tint.g * 1.03, tint.b * 0.98)
-          painted = trackMat(
-            new THREE.MeshStandardMaterial({
-              map: src.map ?? null,
-              normalMap: src.normalMap ?? null,
-              normalScale: new THREE.Vector2(1.0, 1.0),
-              color: tint,
-              emissive: new THREE.Color('#cfc9be'),
-              emissiveMap: src.map ?? null,
-              emissiveIntensity: 0.34,
-              roughness: 0.95,
-              metalness: 0,
-              envMapIntensity: 0.65,
-              side: THREE.FrontSide,
-              fog: false,
-              toneMapped: true,
-            }),
-          )
-          paintedCache.set(src, painted)
-          for (const tex of [src.map, src.normalMap, src.roughnessMap, src.metalnessMap, src.aoMap]) {
-            if (tex) ownClones.push(tex)
-          }
-          ownMats.push(src)
-        }
-        if (!ownGeos.includes(o.geometry)) ownGeos.push(o.geometry)
-        o.geometry.computeBoundingBox()
-        parts.push({ geometry: o.geometry, material: painted })
-      })
-      // Arrange full 6 km tiles in a ring so crest lines run around the horizon; lower baseY
-      // keeps the flat skirt safely buried beneath the terrain plane with zero z-fighting.
-      const baseY = groundY - 24
-      MOUNTAIN_TILES.forEach((tile, i) => {
-        const holder = new THREE.Group()
-        for (const part of parts) {
-          const mesh = new THREE.Mesh(part.geometry, part.material)
-          mesh.matrixAutoUpdate = false
-          holder.add(mesh)
-        }
-        const r = tile.mid + (mountainRng() - 0.5) * 40
-        const s = tile.scale * (0.96 + mountainRng() * 0.08)
-        holder.scale.setScalar(s)
-        holder.position.set(Math.cos(tile.ang) * r, baseY, Math.sin(tile.ang) * r)
-        // Alternate tiles are turned half a turn so the repeated range never reads as a clone.
-        const flip = i % 2 === 1 ? Math.PI : 0
-        holder.rotation.y = -(tile.ang + Math.PI / 2) + flip + (mountainRng() - 0.5) * 0.16
-        holder.updateMatrixWorld(true)
-        holder.traverse((o) => {
-          if (o instanceof THREE.Mesh) o.updateMatrix()
-        })
-        mountainsGroup.add(holder)
-      })
-    })
-    .catch((err) => cfg.onAssetError?.(MOUNTAIN_ASSET_URL, err))
 
   // Extend the GLB road strip smoothly left & right, conforming to terrain height so hills never bury it.
   const roadSet = pbr.getSet('cobblestone')
@@ -1142,7 +1030,6 @@ export function createGardenEnvironment(
   const setOptions = (opts: Partial<GardenEnvironmentOptions>) => {
     if (opts.terrainVisible !== undefined) {
       terrain.visible = opts.terrainVisible
-      mountainsGroup.visible = opts.terrainVisible
       meadowGroup.visible = opts.terrainVisible
     }
     if (opts.grassColor !== undefined) terrainMat.color.set(opts.grassColor)

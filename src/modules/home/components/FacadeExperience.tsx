@@ -582,7 +582,7 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
       event => {
         if (disposed) return
         if (event.total > 0) {
-          // Reserve 90–100% for companion mountain/HDR textures and first frame compile.
+          // Reserve 90–100% for the companion HDR texture and first frame compile.
           const p = Math.min(0.9, Math.max(0, (event.loaded / event.total) * 0.9))
           stage.parentElement?.style.setProperty('--download', String(p))
           const pct = Math.round(p * 100)
