@@ -7,9 +7,9 @@ import { animate } from 'animejs'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowDownRight, ArrowUpRight, Check, Plus, Sun, Moon } from 'lucide-react'
-import { preload } from 'react-dom'
 import { DAY, ENTRANCES, FACADE, FACILITIES, FOUNTAIN, GATE, NIGHT, OVERVIEW, SITE_META } from '../../../constant/site'
 
+import { whenIdle } from './motion'
 import { GardenReveal } from './GardenReveal'
 import { Picture, PhotoLabel } from './Views'
 import type { OpenForm } from './RequestForm'
@@ -33,12 +33,14 @@ function GardenStage({ reducedMotion }: { reducedMotion: boolean }) {
   const [progress, setProgress] = useState<number | null>(null)
   const isTop = !location.hash || location.hash === '#top'
   const loading = scene === undefined && isTop
+  // Let the hero copy, poster frame and critical CSS paint before the 3D
+  // chunk and its models start competing for bandwidth and main thread.
+  const [armed, setArmed] = useState(() => reducedMotion || !isTop)
 
-  if (loading) {
-    preload('/models/aarambika-concept.glb', { as: 'fetch', crossOrigin: 'anonymous' })
-    preload('/models/mountain-range.glb', { as: 'fetch', crossOrigin: 'anonymous' })
-    preload('/models/spruit_sunrise_1k.hdr', { as: 'fetch', crossOrigin: 'anonymous' })
-  }
+  useEffect(() => {
+    if (armed) return
+    return whenIdle(() => setArmed(true), 900)
+  }, [armed])
 
   useEffect(() => {
     const root = document.documentElement
@@ -71,7 +73,7 @@ function GardenStage({ reducedMotion }: { reducedMotion: boolean }) {
   return <section data-hero data-dark className={clsx(gardenRevealStyles.hero, sharedStyles.dark)} id="top">
     <div data-hero-stage className={gardenRevealStyles.heroStage} data-loading={loading}>
       <div className={clsx(gardenRevealStyles.heroScene, scene === false && gardenRevealStyles.gardenStill)}>
-        {scene !== false && <Facade onReady={setScene} onProgress={setProgress} />}
+        {armed && scene !== false && <Facade onReady={setScene} onProgress={setProgress} />}
       </div>
       <div data-hero-shade className={gardenRevealStyles.heroShade} />
       <div data-hero-content className={gardenRevealStyles.heroContent}>

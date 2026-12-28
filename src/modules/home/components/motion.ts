@@ -34,29 +34,3 @@ export function whenIdle(fn: () => void, timeout = 1800): () => void {
     if (idle && typeof w.cancelIdleCallback === 'function') w.cancelIdleCallback(idle)
   }
 }
-
-/**
- * Warm the browser cache and decode section artwork before it scrolls into
- * view, so large JPEGs never decode in the middle of a scroll frame.
- * Waits for the hero to finish loading so it never competes with the 3D scene.
- */
-export function preloadPictures(srcs: string[]): void {
-  const queue = Array.from(new Set(srcs.map(src => src.split('#')[0]))).filter(Boolean)
-  let index = 0
-  let waits = 0
-
-  const next = () => {
-    if (index >= queue.length) return
-    if (waits < 80 && document.querySelector('[data-hero-stage][data-loading="true"]')) {
-      waits++
-      window.setTimeout(next, 400)
-      return
-    }
-    const image = new Image()
-    image.decoding = 'async'
-    image.src = queue[index++]
-    const decoded = typeof image.decode === 'function' ? image.decode().catch(() => {}) : Promise.resolve()
-    decoded.then(() => whenIdle(next, 500))
-  }
-  void whenIdle(next, 1500)
-}

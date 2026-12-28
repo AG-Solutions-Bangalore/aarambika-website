@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import sharedStyles from './Shared.module.css'
 import styles from './LandingPage.module.css'
 import tourStyles from './Tour.module.css'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUp, ArrowUpRight, Menu, X } from 'lucide-react'
 import { BrandMark } from '../../../components/BrandMark'
 import { FluidWordmark } from '../../../components/FluidWordmark'
@@ -14,9 +14,12 @@ import { Actions, Amenities, Dining, Entrances, Facts, Gardens, Hero, Invitation
 import { Gallery, PhotoLabel, Picture } from './Views'
 import { Occasions } from './Occasions'
 import { Spaces } from './Spaces'
-import { RequestForm, type OpenForm, type Selection } from './RequestForm'
+import type { OpenForm, Selection } from './RequestForm'
 import { headerHeight, jumpTo, useJourney } from './useJourney'
 import { CinematicHome } from './CinematicHome'
+
+// The booking / enquiry dialog only loads when a visitor opens it.
+const RequestForm = lazy(() => import('./RequestForm').then(module => ({ default: module.RequestForm })))
 
 const pages = {
   '/about': { title: 'About Aarambika', src: FACADE, text: 'Aarambika brings a Bali-inspired convention hall and a rooftop garden together in Bengaluru, Karnataka. From a carved entrance to a shaded dining pavilion, each space has its own part in your day.' },
@@ -237,6 +240,6 @@ function SitePage({ path }: { path: string }) {
       </>}
     </main>
     <Footer home={home} open={open} />
-    {selection && <RequestForm selection={selection} close={close} source={path} />}
+    {selection && <Suspense fallback={null}><RequestForm selection={selection} close={close} source={path} /></Suspense>}
   </div>
 }

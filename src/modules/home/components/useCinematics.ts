@@ -1,7 +1,5 @@
 import { type RefObject } from 'react'
 import { gsap, ScrollTrigger, useGSAP } from '../../../lib/gsap'
-import { preloadPictures } from './motion'
-import { DAY, FOUNTAIN, GALLERY_ITEMS, GATE, HALL, NIGHT, OVERVIEW, ROOF } from '../../../constant/site'
 
 const MOTION = '(prefers-reduced-motion: no-preference)'
 const DESKTOP = '(min-width: 961px)'
@@ -34,9 +32,6 @@ export function useCinematics(root: RefObject<HTMLDivElement | null>) {
 
     const one = <T extends HTMLElement = HTMLElement>(scope: ParentNode, sel: string) => scope.querySelector<T>(sel)
     const all = <T extends HTMLElement = HTMLElement>(scope: ParentNode, sel: string) => Array.from(scope.querySelectorAll<T>(sel))
-
-    // Decode every section image ahead of scroll so no JPEG decodes mid-frame.
-    preloadPictures([GATE, FOUNTAIN, HALL, ROOF, DAY, NIGHT, OVERVIEW, '/images/ref-well.jpeg', ...GALLERY_ITEMS.map(item => item.src)])
 
     const setup = (lite: boolean) => {
       const P = (perspective: number) => ({ transformPerspective: perspective })

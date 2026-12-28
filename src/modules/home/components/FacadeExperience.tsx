@@ -38,10 +38,11 @@ const TONE_MAP: Record<ToneMappingName, THREE.ToneMapping> = {
   Linear: THREE.LinearToneMapping,
 }
 
-type WindKind = 'grass' | 'fern' | 'tree' | 'shrub'
+type WindKind = 'fern' | 'tree' | 'shrub'
 
+// Only living foliage sways. Solid ground surfaces (the lawn and terrain) stay
+// completely still so the estate reads as solid architecture, not a moving plane.
 const WIND_KIND_BY_MATERIAL: Record<string, WindKind> = {
-  'Lawn grass': 'grass',
   Fern: 'fern',
   'Tree small leaves': 'tree',
   'Island leaves': 'tree',
@@ -435,18 +436,12 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
       scheduleAutoSave()
     }
 
-    // Wind reaction: vertex-driven sway for the lawn (traveling gust ripples + normal shimmer) and ferns (bending).
+    // Wind reaction: gentle sway for ferns, trees and shrubs only.
     const windPatched = new WeakSet<THREE.Material>()
     const patchWind = (mat: THREE.Material, kind: WindKind) => {
       if (windPatched.has(mat)) return
       windPatched.add(mat)
       const normalsByKind: Record<WindKind, string> = {
-        grass: `float gPhase=position.x*0.34+position.z*0.19+uTime*1.35;
-             float gPulse=max(0.0,sin(position.x*0.06+position.z*0.045+uTime*0.45));
-             float gGust=gPulse*gPulse*gPulse;
-             objectNormal.x+=cos(gPhase)*0.22*(0.3+gGust);
-             objectNormal.z+=cos(gPhase)*0.12*(0.3+gGust);
-             objectNormal=normalize(objectNormal);`,
         fern: `float fH=clamp((position.y-0.70)/0.55,0.0,1.0);
              float fBend=fH*fH;
              float fPhase=uTime*1.7+position.x*0.85+position.z*0.65;
@@ -467,9 +462,6 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
              float sSway=sin(sPh)*0.6+sin(sPh2)*0.3;`,
       }
       const motionByKind: Record<WindKind, string> = {
-        grass: `float gPhase2=position.x*0.92-position.z*0.57+uTime*2.4;
-             float gWave=sin(gPhase)*0.6+sin(gPhase2)*0.28;
-             transformed.y+=gWave*(0.03+gGust*0.07);`,
         fern: `transformed.x+=fSway*0.06*fBend;
              transformed.z+=sin(fPhase*0.9+1.3)*0.04*fBend;
              transformed.y-=abs(fSway)*fSway*0.012*fBend;`,

@@ -34,7 +34,7 @@ export function Picture({ src, alt, eager = false }: {src: string; alt: string; 
     return () => observer.disconnect()
   }, [src, eager])
   const frame = frames[src]
-  if (!frame && src !== GATE) return <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  if (!frame && src !== GATE) return <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : 'low'} />
   const [x,y,w,h,width,height] = frame || [0,0,1280,856,856,1280]
   return <svg data-picture className={sharedStyles.picture} viewBox={[x,y,w,h].join(' ')} role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={!alt} preserveAspectRatio="xMidYMid slice">
     <image ref={loadImage} width={width} height={height} transform={src === GATE ? 'translate(0 856) rotate(-90)' : undefined}/>
