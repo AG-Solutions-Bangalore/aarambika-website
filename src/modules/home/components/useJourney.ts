@@ -1,11 +1,10 @@
 import { useSectionReveals } from './useSectionReveals'
+import { useCinematics } from './useCinematics'
 import { useCallback, useRef, type RefObject } from 'react'
 import { gsap, ScrollTrigger, useGSAP } from '../../../lib/gsap'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
-import { HALL, ROOF } from '../../../constant/site'
 import { clamp, smoothstep } from '../../../lib/utils'
 import { getLenis } from '../../../hooks/useSmoothScroll'
-import type { createCamera } from './camera'
 
 export function jumpTo(element: HTMLElement, offset = 0) {
   const y = window.scrollY + element.getBoundingClientRect().top + offset
@@ -19,15 +18,21 @@ export function headerHeight() {
   return document.querySelector('header')?.offsetHeight || 0
 }
 
+/**
+ * Stateful scroll sync for the home journey: header tone, the hall/rooftop
+ * switch inside the pinned Spaces panel and the Dining day/dusk wipe.
+ *
+ * Performance notes:
+ * - Geometry is measured once per resize, never per scroll event.
+ * - Scroll handling is coalesced into one rAF and only writes attributes /
+ *   CSS variables (no layout reads once geometry is cached).
+ * - All decorative scroll animation lives in useCinematics (GSAP + Lenis).
+ */
 export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof: boolean) => void) {
   const { reducedMotion, isMobile } = useMotionPrefs()
   useSectionReveals(root, reducedMotion)
-  const camera = useRef<ReturnType<typeof createCamera> | null>(null)
+  useCinematics(root)
   const update = useRef<() => void>(() => {})
-  const paint = useCallback((host: HTMLElement, src: string, z: number, x: number, y: number) => {
-    if (camera.current) camera.current.show(host,src,z,x,y)
-    else host.style.transform = 'scale(' + (1 + z * 0.55) + ') translate(' + x * 8 + '%, ' + y * 8 + '%)'
-  }, [])
   const refresh = useCallback(() => update.current(), [])
 
   useGSAP(() => {
@@ -35,124 +40,99 @@ export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof
     const find = (selector: string) => page.querySelector<HTMLElement>(selector)
     const hero = find('[data-hero]')
     const rooms = find('[data-rooms]')
-    const room = find('[data-room-visual]')
     const dining = find('[data-dining-scene]')
-    const footer = find('[data-footer-panel]')
     const header = find('header')!
-    let cameraObserver: IntersectionObserver | undefined
     let disposed = false
     let raf = 0
-    const wide = !reducedMotion && !isMobile
-    const sync = () => {
-      const hh = header.offsetHeight
-      const vh = innerHeight
-      const top = hero?.getBoundingClientRect().top || 0
-      header.toggleAttribute('data-solid', !hero || top < -32)
-      if (reducedMotion || document.querySelector('dialog[open]')) return
-      if (rooms && room) {
+    let solid = false
+    const geo = { heroTop: 0, roomsTop: 0, roomsHeight: 0, roomsTravel: 0, diningTop: 0, diningHeight: 0 }
+
+    const measure = () => {
+      const y = window.scrollY
+      geo.heroTop = hero ? hero.getBoundingClientRect().top + y : 0
+      if (rooms) {
         const box = rooms.getBoundingClientRect()
-        if (box.top < vh && box.bottom > 0) {
-          const distance = rooms.offsetHeight - rooms.firstElementChild!.getBoundingClientRect().height
-          const p = distance > 1 ? clamp((hh - box.top) / distance) : 0
-          if (distance > 1) onRoom(p >= 0.5)
-          const roof = distance > 1 ? p >= 0.5 : room.dataset.roof === 'true'
-          const travel = distance > 1 ? Math.sin(p * Math.PI) : clamp((vh - box.top) / vh)
-          if (camera.current) camera.current.show(room, roof ? ROOF : HALL, travel)
-          else room.style.transform = 'scale(' + (1 + travel * 0.08) + ')'
+        const panel = rooms.firstElementChild?.getBoundingClientRect()
+        geo.roomsTop = box.top + y
+        geo.roomsHeight = box.height
+        geo.roomsTravel = panel ? box.height - panel.height : 0
+      }
+      if (dining) {
+        const box = dining.getBoundingClientRect()
+        geo.diningTop = box.top + y
+        geo.diningHeight = box.height
+      }
+    }
+
+    const sync = () => {
+      raf = 0
+      if (disposed || document.hidden) return
+      const y = window.scrollY
+      const vh = window.innerHeight
+      const hh = header.offsetHeight
+
+      const nextSolid = !hero || y > geo.heroTop + 32
+      if (nextSolid !== solid) {
+        solid = nextSolid
+        header.toggleAttribute('data-solid', solid)
+      }
+      if (reducedMotion || document.querySelector('dialog[open]')) return
+
+      if (rooms && geo.roomsTravel > 1) {
+        const top = geo.roomsTop - y
+        if (top < vh && top + geo.roomsHeight > 0) {
+          onRoom(clamp((hh - top) / geo.roomsTravel) >= 0.5)
         }
       }
       if (dining) {
-        const rect = dining.getBoundingClientRect()
-        if (rect.bottom > 0 && rect.top < vh) {
-          const p = smoothstep(0, 1, (vh * 0.5 - rect.top) / (vh * 0.43))
+        const top = geo.diningTop - y
+        if (top + geo.diningHeight > 0 && top < vh) {
+          const p = smoothstep(0, 1, (vh * 0.5 - top) / (vh * 0.43))
           dining.style.setProperty('--day', (1 - p) * 100 + '%')
         }
       }
     }
-    update.current = sync
-    sync()
+    const request = () => {
+      if (!raf) raf = requestAnimationFrame(sync)
+    }
+    update.current = () => {
+      measure()
+      sync()
+    }
+
     const resize = () => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
+        measure()
         ScrollTrigger.refresh()
         sync()
       })
     }
     const observer = new ResizeObserver(resize)
     for (const el of page.querySelectorAll('main > section, [data-occasion-panel], footer')) observer.observe(el)
-    window.addEventListener('resize',resize)
-    window.addEventListener('scroll',sync,{passive:true})
+    window.addEventListener('resize', resize)
+    window.addEventListener('scroll', request, { passive: true })
     document.fonts.ready.then(() => { if (!disposed) resize() })
-    if (!reducedMotion) {
-      if (hero) {
-        gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom bottom', scrub: true } })
-          .to('[data-hero-content]', { yPercent: 30, opacity: 0, duration: 0.6 }, 0)
-          .to('[data-tour-link] svg:first-child', { x: isMobile ? '14vw' : '-21vw', y: '-36vh', rotation: 32, duration: 0.95 }, 0)
-          .to('[data-hero-shade]', { opacity: 0.25, duration: 0.65 }, 0)
-          .fromTo('[data-hero-stage]', { clipPath: 'inset(0% 0% 0% round 0% 0% 0% 0%)' }, { immediateRender: false, clipPath: 'inset(0% 5% 4% round 45% 45% 0% 0%)', duration: 0.45 }, 0.55)
-      }
-      if (rooms && wide && 'WebGL2RenderingContext' in window) {
-        cameraObserver = new IntersectionObserver(([entry]) => {
-          if (!entry.isIntersecting || disposed) return
-          cameraObserver?.disconnect()
-          import('./camera').then(({createCamera}) => {
-            if (disposed) return
-            camera.current = createCamera()
-            room?.style.removeProperty('transform')
-            sync()
-          }).catch(() => { /* Keep the initial still and ordinary controls. */ })
-        }, { rootMargin: '1200px 0px' })
-        cameraObserver.observe(rooms)
-      }
-      const garden = find('#details')
-      if (garden) {
-        const figures = garden.querySelectorAll<HTMLElement>(':scope > figure')
-        const copy = garden.querySelector<HTMLElement>(':scope > div')
-        const pics = garden.querySelectorAll<HTMLElement>('[data-frame] > [data-picture]')
-        const tl = gsap.timeline({
-          scrollTrigger: { trigger: garden, start: 'top bottom', end: 'bottom top', scrub: true },
-        })
-        if (!isMobile && figures.length === 2 && pics.length === 2) {
-          tl.fromTo(figures[0], { y: 44 }, { y: -44, ease: 'none' }, 0)
-            .fromTo(pics[0], { yPercent: -10, scale: 1.22 }, { yPercent: 10, scale: 1.22, ease: 'none' }, 0)
-            .fromTo(figures[1], { y: -48 }, { y: 48, ease: 'none' }, 0)
-            .fromTo(pics[1], { yPercent: 10, scale: 1.22 }, { yPercent: -10, scale: 1.22, ease: 'none' }, 0)
-          if (copy) tl.fromTo(copy, { y: -26 }, { y: 26, ease: 'none' }, 0)
-        } else {
-          pics.forEach(pic => {
-            tl.fromTo(pic, { yPercent: -9, scale: 1.2 }, { yPercent: 9, scale: 1.2, ease: 'none' }, 0)
-          })
-        }
-      }
-      // Move the image inside each mask. Both dining layers must stay aligned
-      // while the independent day/dusk wipe changes its clipping boundary.
-      for (const photo of page.querySelectorAll(
-        '[data-drift], #invitation [data-frame] > [data-picture], #dining [data-frame] > [data-picture]',
-      )) {
-        gsap.fromTo(photo, {yPercent:-4,scale:1.1}, {
-          yPercent:4,scale:1.1,ease:'none',scrollTrigger:{
-            trigger:photo.parentElement,start:'top bottom',end:'bottom top',scrub:true,
-          },
-        })
-      }
-      if (footer) gsap.fromTo(footer,{scale:0.91}, {
-        scale:1,ease:'none',scrollTrigger:{
-          trigger:footer.parentElement,start:'clamp(top bottom)',end:'clamp(bottom bottom)',scrub:true,
-        },
-      })
+    measure()
+    sync()
+
+    if (!reducedMotion && hero) {
+      gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom bottom', scrub: true } })
+        .to('[data-hero-content]', { yPercent: 30, opacity: 0, duration: 0.6 }, 0)
+        .to('[data-tour-link] svg:first-child', { x: isMobile ? '14vw' : '-21vw', y: '-36vh', rotation: 32, duration: 0.95 }, 0)
+        .to('[data-hero-shade]', { opacity: 0.25, duration: 0.65 }, 0)
+        .fromTo('[data-hero-stage]', { clipPath: 'inset(0% 0% 0% 0% round 0% 0% 0% 0%)' }, { immediateRender: false, clipPath: 'inset(0% 5% 4% round 45% 45% 0% 0%)', duration: 0.45 }, 0.55)
     }
+
     return () => {
       disposed = true
       observer.disconnect()
       cancelAnimationFrame(raf)
-      window.removeEventListener('resize',resize)
-      window.removeEventListener('scroll',sync)
-      cameraObserver?.disconnect()
-      camera.current?.dispose()
-      camera.current = null
-      room?.style.removeProperty('transform')
+      window.removeEventListener('resize', resize)
+      window.removeEventListener('scroll', request)
       dining?.style.removeProperty('--day')
     }
-  }, {scope:root,dependencies:[reducedMotion,isMobile],revertOnUpdate:true})
-  return { refresh, paint, reducedMotion }
+  }, { scope: root, dependencies: [reducedMotion, isMobile], revertOnUpdate: true })
+
+  return { refresh, reducedMotion }
 }

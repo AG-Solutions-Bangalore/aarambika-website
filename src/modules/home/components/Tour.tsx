@@ -5,7 +5,7 @@ import styles from './Tour.module.css'
 import { Facade } from './CinematicHome'
 import { animate } from 'animejs'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowDownRight, ArrowUpRight, Check, Plus, Sun, Moon } from 'lucide-react'
 import { preload } from 'react-dom'
 import { DAY, ENTRANCES, FACADE, FACILITIES, FOUNTAIN, GATE, NIGHT, OVERVIEW, SITE_META } from '../../../constant/site'
@@ -104,8 +104,15 @@ export function Entrances({ open }: { open: OpenForm }) {
   const [active, setActive] = useState(0)
   const src = active ? FOUNTAIN : GATE
   return <section data-wrap className={clsx(styles.entry, sharedStyles.section, sharedStyles.wrap, sharedStyles.split)} id="entrances">
-    <figure className={sharedStyles.arch}><div data-frame data-drift className={sharedStyles.frame}><Picture key={src} src={src} alt={ENTRANCES[active].headline} /></div><PhotoLabel src={src} /></figure>
-    <div>
+    <figure className={clsx(sharedStyles.arch, styles.entryFigure)} data-tilt>
+      <div className={styles.entryCard} data-entry-card>
+        <div className={styles.entryTilt}>
+          <div data-frame data-drift className={sharedStyles.frame}><Picture key={src} src={src} alt={ENTRANCES[active].headline} /></div>
+          <PhotoLabel src={src} />
+        </div>
+      </div>
+    </figure>
+    <div data-entry-copy>
       <h2>Two entrances.<br /><em>One warm welcome.</em></h2>
       <div data-sequence className={styles.choices} role="group" aria-label="Choose entrance">{ENTRANCES.map((item, i) => <button key={item.id} aria-pressed={active === i} onClick={() => setActive(i)}>{active === i && <Check size={14} />}{item.label}</button>)}</div>
       <p aria-live="polite"><span key={active} className={styles.selection}>{ENTRANCES[active].description}</span></p>
@@ -140,7 +147,7 @@ export function Dining({ open, full = false }: { open: OpenForm; full?: boolean 
   const [night, setNight] = useState<boolean | null>(null)
   const Heading = full ? 'h1' : 'h2'
   return <section id="dining" data-dining-scene data-dark className={clsx(styles.diningScene, sharedStyles.split, sharedStyles.dark)}>
-    <div className={styles.diningText}>
+    <div className={styles.diningText} data-dining-text>
       <Heading>Gather around<br /><em>the table.</em></Heading>
       <p>Share a meal in the open-air pavilion, served from an enclosed vegetarian kitchen.</p>
       {full && <p>Separate areas for preparation, storage, cooking and washing support the service counter. Ask the team about dining arrangements for your event.</p>}
@@ -149,7 +156,7 @@ export function Dining({ open, full = false }: { open: OpenForm; full?: boolean 
         <button data-link className={sharedStyles.link} onClick={() => open({ kind: 'enquire', message: 'Could you tell me about catering at Aarambika?' })}>Ask about catering <ArrowUpRight /></button>
       </div>
     </div>
-    <figure>
+    <figure data-dining-figure>
       <div data-frame className={sharedStyles.frame}><Picture src={DAY} alt="Dining pavilion by day" /></div>
       <div data-frame className={clsx(sharedStyles.frame, styles.night)} style={night === null ? undefined : { clipPath: night ? 'none' : 'inset(0 100% 0 0)' }}><Picture src={NIGHT} alt="The pavilion lit up at dusk" /></div>
       <div className={styles.timeSwitch}><button aria-pressed={night === false} onClick={() => setNight(false)}><Sun /> Day</button><button aria-pressed={night === true} onClick={() => setNight(true)}><Moon /> Dusk</button></div>
@@ -162,8 +169,12 @@ export function Amenities({ full = false }: { full?: boolean }) {
   const [active, setActive] = useState(() => FACILITIES.find(item => '#' + item.id === location.hash) || FACILITIES[0])
   const Heading = full ? 'h1' : 'h2'
   return <section data-wrap className={clsx(sharedStyles.wrap, sharedStyles.section, sharedStyles.split, styles.facilities)} id="amenities">
-    <figure><Picture src={OVERVIEW} alt="Illustrative view of the grounds" /><PhotoLabel src={OVERVIEW} />
-      {FACILITIES.map(item => <button style={{ left: item.x + '%', top: item.y + '%' }} key={item.id} aria-pressed={item === active} aria-label={'Show ' + item.label} className={styles.marker} onClick={() => setActive(item)}><Plus /></button>)}
+    <figure data-facility-figure>
+      <div className={styles.facilityStage} data-facility-stage data-tilt>
+        <Picture src={OVERVIEW} alt="Illustrative view of the grounds" />
+        {FACILITIES.map((item, index) => <button style={{ left: item.x + '%', top: item.y + '%', '--i': index } as CSSProperties} key={item.id} aria-pressed={item === active} aria-label={'Show ' + item.label} className={styles.marker} onClick={() => setActive(item)}><Plus /></button>)}
+      </div>
+      <PhotoLabel src={OVERVIEW} />
     </figure>
     <div>
       <Heading>Guest <em>facilities</em></Heading>
@@ -177,7 +188,7 @@ export function Amenities({ full = false }: { full?: boolean }) {
 export function Location({ open, full = false }: { open: OpenForm; full?: boolean }) {
   const Heading = full ? 'h1' : 'h2'
   return <section data-dark className={clsx(styles.location, sharedStyles.split, sharedStyles.dark)} id="location">
-    <div className={styles.locationText}>
+    <div className={styles.locationText} data-location-text>
       <Heading>Find us in<br /><em>Bengaluru.</em></Heading>
       <p>Choose an entrance and our team will share directions for your visit.</p>
       <div data-sequence>{ENTRANCES.map(entry => <button className={styles.approach} key={entry.id} onClick={() => open({ kind: 'enquire', message: entry.prefill })}>
@@ -186,14 +197,14 @@ export function Location({ open, full = false }: { open: OpenForm; full?: boolea
       </div>
       <button data-btn className={sharedStyles.btn} onClick={() => open({ kind: 'enquire', message: SITE_META.announcementPrefill })}>Request a visit <ArrowUpRight /></button>
     </div>
-    <figure><div data-frame data-drift className={sharedStyles.frame}><Picture src={GATE} alt="The timber gate at sunset" /></div><PhotoLabel src={GATE} /></figure>
+    <figure data-location-figure><div data-frame data-drift className={sharedStyles.frame}><Picture src={GATE} alt="The timber gate at sunset" /></div><PhotoLabel src={GATE} /></figure>
   </section>
 }
 
 export function Invitation({ open }: { open: OpenForm }) {
   return <section data-dark className={clsx(styles.invitation, sharedStyles.dark)} id="invitation">
     <div data-frame className={sharedStyles.frame}><Picture src={FACADE} alt="Evening study of the Aarambika facade" /></div>
-    <div data-wrap className={sharedStyles.wrap}><h2>Have a date<br /><em>in mind?</em></h2>
+    <div data-wrap data-invitation-copy className={sharedStyles.wrap}><h2>Have a date<br /><em>in mind?</em></h2>
       <p>Share your preferred date and our team will call you.</p>
       <Actions open={open} />
     </div>

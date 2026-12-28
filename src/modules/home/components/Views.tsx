@@ -1,4 +1,3 @@
-import { animate, stagger } from 'animejs'
 import clsx from 'clsx'
 import sharedStyles from './Shared.module.css'
 import styles from './Views.module.css'
@@ -6,6 +5,8 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from '
 import { ArrowLeft, ArrowRight, ArrowUpRight, Expand, X } from 'lucide-react'
 import { DAY, FACADE, GALLERY_CATEGORIES, GALLERY_ITEMS, GATE, NIGHT, FOUNTAIN, type GalleryItem } from '../../../constant/site'
 import { getLenis } from '../../../hooks/useSmoothScroll'
+import { gsap, ScrollTrigger, useGSAP } from '../../../lib/gsap'
+import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 
 // Keep the supplied files intact. Frame the artwork inside each reference sheet.
 const frames: Record<string, [number, number, number, number, number, number]> = {
@@ -28,7 +29,7 @@ export function Picture({ src, alt, eager = false }: {src: string; alt: string; 
       if (!entry.isIntersecting) return
       observer.disconnect()
       load()
-    }, { rootMargin: '240px 0px' })
+    }, { rootMargin: '600px 0px' })
     observer.observe(image.ownerSVGElement!)
     return () => observer.disconnect()
   }, [src, eager])
@@ -76,17 +77,19 @@ export function Gallery({ full = false }: { full?: boolean }) {
     return (full && GALLERY_CATEGORIES.find(name => name.toLowerCase() === query?.toLowerCase())) || 'All'
   })
   const photos = useRef<HTMLDivElement>(null)
-  const previous = useRef(filter)
-  useLayoutEffect(() => {
-    if (previous.current === filter) return
-    previous.current = filter
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const tiles = animate(Array.from(photos.current!.children), {
-      opacity: [0, 1], scale: [0.965, 1], y: [18, 0],
-      delay: stagger(55), duration: 520, ease: 'out(3)',
+  const { reducedMotion } = useMotionPrefs()
+  // Tiles rise out of the page in a soft 3D stagger as they enter view.
+  // Rebuilt whenever the filter swaps the tile set.
+  useGSAP(() => {
+    if (reducedMotion || !photos.current) return
+    const tiles = Array.from(photos.current.children) as HTMLElement[]
+    ScrollTrigger.batch(tiles, {
+      start: 'top 92%',
+      onEnter: batch => gsap.fromTo(batch,
+        { y: 46, rotationX: 14, scale: 0.93, opacity: 0, transformPerspective: 1100, transformOrigin: '50% 100%' },
+        { y: 0, rotationX: 0, scale: 1, opacity: 1, duration: 0.85, ease: 'power3.out', stagger: 0.075, overwrite: true, clearProps: 'transform,opacity,perspective,transformOrigin' }),
     })
-    return () => { tiles.revert() }
-  }, [filter])
+  }, { scope: photos, dependencies: [filter, reducedMotion], revertOnUpdate: true })
   const [current, setCurrent] = useState<number | null>(null)
   const items = GALLERY_ITEMS.filter(item => filter === 'All' || item.category === filter)
   const go = (step: number) => setCurrent(index => ((index ?? 0) + step + items.length) % items.length)
@@ -97,8 +100,10 @@ export function Gallery({ full = false }: { full?: boolean }) {
   const Heading = full ? 'h1' : 'h2'
   const touch = useRef(0)
   function tile(item: GalleryItem, index: number) {
-    return <button key={item.id} data-tile className={styles.tile} onClick={() => setCurrent(index)} aria-label={'Open ' + item.title}>
-      <Picture src={item.src} alt={item.alt}/><PhotoLabel src={item.src}/>
+    return <button key={item.id} data-tile data-tilt className={styles.tile} onClick={() => setCurrent(index)} aria-label={'Open ' + item.title}>
+      <span className={styles.tileMedia} data-tile-media>
+        <Picture src={item.src} alt={item.alt}/><PhotoLabel src={item.src}/>
+      </span>
       <span className={styles.tileName}>{item.title}<Expand size={18}/></span>
     </button>
   }

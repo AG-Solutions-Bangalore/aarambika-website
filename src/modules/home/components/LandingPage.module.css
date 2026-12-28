@@ -36,13 +36,14 @@ html:has([data-hero-stage][data-loading='true']) body {
   overflow: clip;
 }
 
+/* Near-opaque instead of backdrop-filter: blur(). A full-width blur over
+   scrolling content forces a costly re-blur of the whole strip every frame. */
 [data-journey] > header[data-solid],
 [data-inner-page] > header {
-  background: rgba(248, 245, 238, 0.94);
+  background: rgba(248, 245, 238, 0.975);
   color: var(--forest-deep);
   border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px -24px rgba(7, 22, 15, 0.45);
 }
 
 header nav {

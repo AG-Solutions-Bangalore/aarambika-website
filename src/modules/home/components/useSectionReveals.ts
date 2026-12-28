@@ -3,9 +3,9 @@ import { animate, stagger } from 'animejs'
 import { SplitText } from '../../../lib/gsap'
 
 const targets = [
-  'h2', 'p', 'figure', '[data-actions]', '[data-room-visual]', '[data-occasion-image]',
+  'h2', 'p', 'figure', '[data-actions]', '[data-occasion-image]',
   '[data-link]:not([data-actions] *)', '[data-btn]:not([data-actions] *)',
-  '[data-sequence]', '#venue > a', '#invitation > [data-frame]', '[data-tile] > :is(img, svg)',
+  '[data-sequence]', '#invitation > [data-frame]', '[data-tile-media]',
 ].join(',')
 
 // Observe individual elements so stacked mobile sections and horizontal cards
@@ -30,7 +30,7 @@ export function useSectionReveals(root: RefObject<HTMLElement | null>, reduced: 
         return
       }
       const heading = el.matches('h2')
-      const photo = el.matches('figure, [data-frame], [data-occasion-image], [data-tile] > :is(img, svg)')
+      const photo = el.matches('figure, [data-frame], [data-occasion-image], [data-tile-media]')
       const split = heading ? SplitText.create(el, { type: 'lines', mask: 'lines' }) : null
       const items = split?.lines ?? (el.hasAttribute('data-actions') ? [...el.children] : [el])
       const animations = items.map((item, index) => item.animate(

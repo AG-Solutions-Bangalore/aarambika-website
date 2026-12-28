@@ -126,6 +126,13 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Coverflow: Occasions.tsx writes --cy / --cz / --cs per card from rail
+     scroll position, so cards turn and recede away from the viewport centre. */
+  .occasionRow article {
+    transform: perspective(1200px) rotateY(var(--cy, 0deg)) translateZ(var(--cz, 0px)) scale(var(--cs, 1));
+    will-change: transform;
+  }
+
   .occasions .occasionImage img {
     scale: 1.105;
     transition: transform 0.75s var(--ease);

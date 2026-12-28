@@ -2,6 +2,11 @@ import { useEffect } from 'react'
 import Lenis from 'lenis'
 import { gsap, ScrollTrigger } from '../lib/gsap'
 
+// Mobile browsers fire "resize" as the address bar slides away during normal
+// scrolling. Ignoring those keeps ScrollTrigger from re-measuring every section
+// mid-scroll (Lenis already handles the changing viewport height).
+ScrollTrigger.config({ ignoreMobileResize: true })
+
 let activeLenis: Lenis | null = null
 
 export function getLenis(): Lenis | null {

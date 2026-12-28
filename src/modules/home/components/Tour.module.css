@@ -58,6 +58,23 @@
   border-color: var(--champagne);
 }
 
+/* Entrances depth stage: the card leans in 3D while the pointer tilts it locally. */
+.entryFigure {
+  perspective: 1200px;
+}
+
+.entryCard {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.entryTilt {
+  position: relative;
+  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  will-change: transform;
+}
+
 /* ---------- Facts strip ---------- */
 
 .facts {
@@ -67,6 +84,7 @@
   gap: clamp(20px, 3vw, 40px);
   padding-block: clamp(44px, 6vw, 72px);
   border-block: 1px solid var(--line);
+  perspective: 900px;
 }
 
 .facts a:not([data-link]) {
@@ -96,6 +114,16 @@
   grid-template-columns: 1fr 0.95fr 1fr;
   gap: clamp(24px, 4vw, 56px);
   align-items: center;
+  perspective: 1500px;
+}
+
+.garden > figure {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.garden [data-frame] > [data-picture] {
+  will-change: transform;
 }
 
 .garden [data-frame] {
@@ -113,6 +141,8 @@
   min-height: 90svh;
   gap: 0;
   align-items: stretch;
+  perspective: 1600px;
+  overflow: clip;
 }
 
 .diningText {
@@ -130,6 +160,8 @@
 .diningScene figure {
   position: relative;
   min-height: 520px;
+  transform-style: preserve-3d;
+  will-change: transform;
 }
 
 .diningScene [data-frame] {
@@ -182,6 +214,7 @@
 /* ---------- Amenities / Facilities ---------- */
 
 .facilities figure {
+  position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: 2px;
@@ -193,6 +226,23 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* The site plan, the popped markers and the pointer tilt all live in one
+   3D stage so the pins travel with the ground when it leans. */
+.facilityStage {
+  position: absolute;
+  inset: 0;
+  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.05);
+  will-change: transform;
+}
+
+.facilityStage [data-picture],
+.facilityStage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  will-change: transform;
 }
 
 .marker {
@@ -253,6 +303,8 @@
 .location {
   gap: 0;
   align-items: stretch;
+  perspective: 1600px;
+  overflow: clip;
 }
 
 .locationText {
@@ -304,6 +356,8 @@
   position: relative;
   overflow: clip;
   min-height: 480px;
+  transform-style: preserve-3d;
+  will-change: transform;
 }
 
 .location [data-frame] {
@@ -383,6 +437,26 @@
 
   .entry [data-picture] {
     animation: settle 760ms var(--ease) both;
+  }
+
+  /* Markers pop in from depth once the section is armed and in view.
+     Without JavaScript (or with reduced motion) "data-armed" is never set,
+     so the pins simply stay visible. */
+  .marker {
+    transition: scale 520ms var(--ease) calc(var(--i, 0) * 90ms),
+      opacity 420ms var(--ease) calc(var(--i, 0) * 90ms),
+      background-color 250ms var(--ease), color 250ms var(--ease),
+      border-color 250ms var(--ease);
+  }
+
+  .facilities[data-armed]:not([data-live]) .marker {
+    scale: 0.35;
+    opacity: 0;
+  }
+
+  .facilities[data-armed][data-live] .marker {
+    scale: 1;
+    opacity: 1;
   }
 
   .marker[aria-pressed='true']::before {

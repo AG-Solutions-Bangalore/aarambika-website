@@ -127,7 +127,7 @@ function SitePage({ path }: { path: string }) {
   const [menu, setMenu] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(formAtPath)
   const [roof, setRoof] = useState(false)
-  const { refresh, paint } = useJourney(root, setRoof)
+  const { refresh } = useJourney(root, setRoof)
   const headerToggle = useRef<HTMLButtonElement>(null)
   const open: OpenForm = options => {
     if (menu) headerToggle.current?.focus()
@@ -222,7 +222,7 @@ function SitePage({ path }: { path: string }) {
         <Hero />
         <Entrances open={open} />
         <Facts />
-        <Spaces roof={roof} setRoof={setRoof} open={open} refresh={refresh} paint={paint} />
+        <Spaces roof={roof} setRoof={setRoof} open={open} refresh={refresh} />
         <Gardens />
         <Occasions open={open} />
         <Dining open={open} />

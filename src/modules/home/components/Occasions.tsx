@@ -36,10 +36,25 @@ export function Occasions({ open, full = false }: {open: OpenForm; full?: boolea
       setEdges(old => old.start === start && old.end === end ? old : {start,end})
       if (reducedMotion) return
       panel.style.setProperty('--progress', String((width + x) / Math.max(1, width + distance)))
-      images.forEach((image, i) => {
-        const delta = (x + width / 2 - centers[i]) / width
-        if (image && Math.abs(delta) <= 1) image.style.translate = (delta * 5) + '% 0'
-      })
+      // Coverflow depth: each card turns and recedes with its distance from
+      // the viewport centre. CSS composes the three custom properties, so a
+      // scroll frame only writes numbers (no layout reads, no class churn).
+      const center = x + width / 2
+      for (let i = 0; i < cards.length; i++) {
+        const delta = Math.max(-1.15, Math.min(1.15, (center - centers[i]) / width))
+        const abs = Math.abs(delta)
+        const card = cards[i]
+        const turn = (-delta * 9).toFixed(2) + 'deg'
+        const depth = (-abs * 80).toFixed(0) + 'px'
+        const shrink = (1 - abs * 0.07).toFixed(3)
+        if (card.style.getPropertyValue('--cy') !== turn) {
+          card.style.setProperty('--cy', turn)
+          card.style.setProperty('--cz', depth)
+          card.style.setProperty('--cs', shrink)
+        }
+        const image = images[i]
+        if (image) image.style.translate = (delta * 5).toFixed(2) + '% 0'
+      }
     }
     const sync = () => {
       if (!host.hasAttribute('data-track')) return
