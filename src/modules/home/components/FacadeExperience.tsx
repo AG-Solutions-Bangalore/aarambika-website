@@ -38,6 +38,17 @@ const TONE_MAP: Record<ToneMappingName, THREE.ToneMapping> = {
   Linear: THREE.LinearToneMapping,
 }
 
+const MODEL_URL = '/models/aarambika-concept.glb'
+const MOBILE_MODEL_URL = '/models/aarambika-concept.mobile.glb'
+
+/** Phones and bandwidth-saver clients get the compact GLB: simplified topology and 512px textures. */
+function pickModelUrl(): string {
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+  const lowBandwidth = !!conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? '')
+  const compactDevice = window.matchMedia('(max-width: 820px), (pointer: coarse)').matches
+  return compactDevice || lowBandwidth ? MOBILE_MODEL_URL : MODEL_URL
+}
+
 type WindKind = 'fern' | 'tree' | 'shrub'
 
 // Only living foliage sways. Solid ground surfaces (the lawn and terrain) stay
@@ -502,7 +513,7 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
     const gltfLoader = new GLTFLoader(manager)
     gltfLoader.setDRACOLoader(draco)
     gltfLoader.load(
-      '/models/aarambika-concept.glb',
+      pickModelUrl(),
       (gltf) => {
         gltf.scene.traverse((o) => {
           if (o instanceof THREE.Mesh) {

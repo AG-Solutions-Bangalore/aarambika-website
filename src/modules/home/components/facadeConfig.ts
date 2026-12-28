@@ -150,8 +150,8 @@ export const DEFAULT_FACADE_CONFIG: FacadeConfig = {
 
   fov: 33,
   fovEnd: 47,
-  fovMobile: 52,
-  fovMobileEnd: 35,
+  fovMobile: 34,
+  fovMobileEnd: 51,
   camStartX: -12.5,
   camStartY: 11.5,
   camStartZ: 21,

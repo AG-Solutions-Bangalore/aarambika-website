@@ -415,10 +415,9 @@
 }
 
 @media (max-width: 820px) {
-  .heroContent { bottom: 12.5%; }
-  .tourLink { left: var(--gutter); right: auto; bottom: 3.5%; }
-  .tourLink svg:first-child { bottom: 0; right: -76px; }
-  .tourLink:is(:hover,:focus-visible) svg:first-child { translate: 10px -12px; }
+  .heroContent { bottom: 4%; }
+  .heroContent .intro { display: none; }
+  .tourLink { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
