@@ -167,7 +167,17 @@ header .burger {
 
 @media (max-width: 960px) {
   .footTop {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 24px;
+  }
+
+  .footTop > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .footTop > a {
+    justify-self: end;
+    align-self: end;
   }
 }
 

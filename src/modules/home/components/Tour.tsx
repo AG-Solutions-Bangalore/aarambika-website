@@ -125,8 +125,8 @@ export function Entrances({ open }: { open: OpenForm }) {
 }
 
 export function Facts() {
-  return <section id="venue" data-wrap className={clsx(styles.facts, sharedStyles.wrap, 'px-0!')}>
-    <h2 className='text-nowrap'>Plan your day<em> at a glance.</em></h2>
+  return <section id="venue" data-wrap className={clsx(styles.facts, sharedStyles.wrap)}>
+    <h2>Plan your day<em> at a glance.</em></h2>
     <a href="/spaces/hall"><strong>30 ft</strong>Vaulted ceiling</a>
     <a href="/amenities#green-rooms"><strong>Two</strong>Private green rooms</a>
     <a href="/amenities#parking"><strong className='text-nowrap'>On site</strong>Guest parking</a>
@@ -191,7 +191,7 @@ export function Location({ open, full = false }: { open: OpenForm; full?: boolea
   const Heading = full ? 'h1' : 'h2'
   return <section data-dark className={clsx(styles.location, sharedStyles.split, sharedStyles.dark)} id="location">
     <div className={styles.locationText} data-location-text>
-      <Heading>Find us in<br /><em>Bengaluru.</em></Heading>
+      <Heading>Find us in{' '}<br /><em>Bengaluru.</em></Heading>
       <p>Choose an entrance and our team will share directions for your visit.</p>
       <div data-sequence>{ENTRANCES.map(entry => <button className={styles.approach} key={entry.id} onClick={() => open({ kind: 'enquire', message: entry.prefill })}>
         <span>{entry.label}</span><span>Ask for directions <ArrowUpRight /></span>
