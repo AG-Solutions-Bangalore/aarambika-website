@@ -121,7 +121,6 @@ export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof
         .to('[data-hero-content]', { yPercent: 30, opacity: 0, duration: 0.6 }, 0)
         .to('[data-tour-link] svg:first-child', { x: isMobile ? '14vw' : '-21vw', y: '-36vh', rotation: 32, duration: 0.95 }, 0)
         .to('[data-hero-shade]', { opacity: 0.25, duration: 0.65 }, 0)
-        .fromTo('[data-hero-stage]', { clipPath: 'inset(0% 0% 0% 0% round 0% 0% 0% 0%)' }, { immediateRender: false, clipPath: 'inset(0% 5% 4% round 45% 45% 0% 0%)', duration: 0.45 }, 0.55)
     }
 
     return () => {
