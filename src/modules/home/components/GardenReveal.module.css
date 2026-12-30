@@ -1,12 +1,5 @@
 /* ---------- Hero ---------- */
 
-.cinematic {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  background: var(--forest-deep);
-}
-
 .hero {
   position: relative;
   height: var(--hero-height);

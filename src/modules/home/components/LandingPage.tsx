@@ -22,7 +22,6 @@ import { Occasions } from './Occasions'
 import { Spaces } from './Spaces'
 import type { OpenForm, Selection } from './RequestForm'
 import { headerHeight, jumpTo, useJourney } from './useJourney'
-import { CinematicHome } from './CinematicHome'
 
 // The booking / enquiry dialog only loads when a visitor opens it.
 const RequestForm = lazy(() => import('./RequestForm').then(module => ({ default: module.RequestForm })))
@@ -206,7 +205,6 @@ function Footer({ open, home, inert = false }: { open: OpenForm; home: boolean; 
 
 export default function LandingPage() {
   const [path] = useState(() => formAtPath() ? '/' : location.pathname.replace(/\/$/, '') || '/')
-  if (path === '/' && new URLSearchParams(location.search).has('studio')) return <CinematicHome />
   return <SitePage path={path} />
 }
 

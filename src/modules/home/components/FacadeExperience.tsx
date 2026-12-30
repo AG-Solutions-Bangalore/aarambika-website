@@ -1,6 +1,4 @@
-import styles from './FacadeExperience.module.css'
 import { useEffect, useRef, useState } from 'react'
-import { SlidersHorizontal } from 'lucide-react'
 import { damp2 } from 'maath/easing'
 import type { SceneProps } from './CinematicHome'
 import { gardenBirds } from './gardenBirds'
@@ -14,12 +12,8 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import type GUI from 'lil-gui'
 import {
-  clearFacadeConfig,
-  DEFAULT_FACADE_CONFIG,
   loadFacadeConfig,
-  saveFacadeConfig,
   type FacadeConfig,
   type ToneMappingName,
 } from './facadeConfig'
@@ -67,7 +61,6 @@ const WIND_KIND_BY_MATERIAL: Record<string, WindKind> = {
 export function FacadeExperience({ onReady, onSceneReady, onPhase, onProgress, onError, revealed = true }: SceneProps) {
   const host = useRef<HTMLDivElement>(null)
   const section = useRef<HTMLElement>(null)
-  const toggleStudio = useRef<((open: boolean) => void) | null>(null)
   const onReadyRef = useRef(onReady)
   const onSceneReadyRef = useRef(onSceneReady)
   const onPhaseRef = useRef(onPhase)
@@ -76,16 +69,7 @@ export function FacadeExperience({ onReady, onSceneReady, onPhase, onProgress, o
   const revealedRef = useRef(revealed)
   const startAutoRef = useRef<(() => void) | null>(null)
   const [failed, setFailed] = useState(false)
-  const [panelOpen, setPanelOpen] = useState(
-    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('studio'),
-  )
-  const [orbitActive, setOrbitActive] = useState(() => loadFacadeConfig().mode === 'orbit')
-  const [toast, setToast] = useState<string | null>(null)
-
-  const notify = (msg: string) => {
-    setToast(msg)
-    window.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2200)
-  }
+  const [orbitActive] = useState(() => loadFacadeConfig().mode === 'orbit')
 
   useEffect(() => {
     onReadyRef.current = onReady
@@ -128,13 +112,6 @@ export function FacadeExperience({ onReady, onSceneReady, onPhase, onProgress, o
     }
 
     const cfg: FacadeConfig = loadFacadeConfig()
-    let saveToastTimer = 0
-    const scheduleAutoSave = () => {
-      if (!cfg.autoSave) return
-      saveFacadeConfig(cfg)
-      window.clearTimeout(saveToastTimer)
-      saveToastTimer = window.setTimeout(() => notify('Auto-saved'), 450)
-    }
 
     const coarsePointer = matchMedia('(pointer: coarse)').matches
     const basePixelCap = coarsePointer ? 1.25 : 1.35
@@ -378,118 +355,6 @@ export function FacadeExperience({ onReady, onSceneReady, onPhase, onProgress, o
     const curvePos = new THREE.Vector3()
     const curveTgt = new THREE.Vector3()
 
-    const applyEnvironment = () => {
-      dawn.set(cfg.dawnColor)
-      dusk.set(cfg.duskColor)
-      skyUniforms.turbidity.value = cfg.skyTurbidity
-      skyUniforms.rayleigh.value = cfg.skyRayleigh
-      skyUniforms.mieCoefficient.value = cfg.skyMieCoefficient
-      skyUniforms.mieDirectionalG.value = cfg.skyMieDirectionalG
-      skyUniforms.showSunDisc.value = cfg.skyShowSunDisc ? 1 : 0
-      skyUniforms.uSunGlow.value = cfg.skySunGlow
-      skyUniforms.uMaxRadiance.value = cfg.skyMaxRadiance
-      skyUniforms.cloudScale.value = cfg.cloudScale
-      skyUniforms.cloudSpeed.value = cfg.cloudSpeed
-      skyUniforms.cloudCoverage.value = cfg.cloudCoverage
-      skyUniforms.cloudDensity.value = cfg.cloudDensity
-      skyUniforms.cloudElevation.value = cfg.cloudElevation
-
-      if (bloom) {
-        bloom.luminanceMaterial.threshold = cfg.bloomThreshold
-        bloom.intensity = cfg.bloomEnabled ? cfg.bloomIntensity : 0
-        if (bloom.mipmapBlurPass) bloom.mipmapBlurPass.radius = cfg.bloomRadius
-      }
-      scene.environmentIntensity = cfg.envIntensity
-
-      const lit = new THREE.Color(cfg.cloudLitColor).lerp(new THREE.Color(cfg.cloudShadowColor), 0.2)
-      flyClouds.forEach((c) => {
-        c.mat.color.copy(lit)
-        c.mesh.visible = cfg.flyCloudsVisible
-      })
-      posPoints[0].set(cfg.camStartX, cfg.camStartY, cfg.camStartZ)
-      posPoints[4].set(cfg.camEndX, cfg.camEndY, cfg.camEndZ)
-      tgtPoints[0].set(cfg.targetX, cfg.targetY, cfg.targetZ)
-      tgtPoints[4].set(cfg.targetEndX, cfg.targetEndY, cfg.targetEndZ)
-      posCurve.updateArcLengths()
-      tgtCurve.updateArcLengths()
-      fog.color.set(cfg.fogColor)
-      fog.near = cfg.fogNear
-      fog.far = cfg.fogFar
-      scene.fog = cfg.fogEnabled ? fog : null
-
-      if (tone) tone.mode = POST_TONE[cfg.toneMapping]
-      else renderer.toneMapping = TONE_MAP[cfg.toneMapping] ?? THREE.ACESFilmicToneMapping
-      renderer.toneMappingExposure = cfg.exposure
-      renderer.shadowMap.enabled = cfg.shadows
-
-      sun.color.set(cfg.sunColor)
-      sun.intensity = cfg.sunIntensity
-      sun.castShadow = cfg.shadows
-      sun.shadow.bias = cfg.shadowBias
-      sun.shadow.normalBias = cfg.shadowNormalBias
-      sun.shadow.needsUpdate = true
-
-      hemi.color.set(cfg.hemiSkyColor)
-      hemi.groundColor.set(cfg.hemiGroundColor)
-      hemi.intensity = cfg.hemiIntensity
-
-      ambient.color.set(cfg.ambientColor)
-      ambient.intensity = cfg.ambientIntensity
-
-      fill.castShadow = cfg.shadows
-      fill.position.set(cfg.fillX, cfg.fillY, cfg.fillZ)
-      fill.shadow.needsUpdate = true
-      fill.color.set(cfg.fillColor)
-      fill.intensity = cfg.fillIntensity
-
-      controls.enabled = cfg.mode === 'orbit'
-      controls.autoRotate = cfg.autoRotate
-      controls.autoRotateSpeed = cfg.autoRotateSpeed
-      controls.target.set(cfg.targetX, cfg.targetY, cfg.targetZ)
-      setOrbitActive(cfg.mode === 'orbit')
-
-      const mobile = el.clientWidth < 700
-      camera.fov = mobile ? cfg.fovMobile : cfg.fov
-      camera.updateProjectionMatrix()
-
-      if (model) {
-        model.position.set(cfg.modelX, cfg.modelY, cfg.modelZ)
-        model.rotation.y = THREE.MathUtils.degToRad(cfg.modelRotY)
-        model.scale.set(.805,1,.718).multiplyScalar(cfg.modelScale)
-      }
-
-      glbTreeMeshes.forEach((m) => { m.visible = cfg.glbTreesVisible })
-      glbGrassMeshes.forEach((m) => { m.visible = cfg.glbGrassBladesVisible })
-      glbLawnMats.forEach((mat) => {
-        mat.color.set(cfg.grassColor)
-        mat.roughness = cfg.grassRoughness
-      })
-
-      gardenEnv?.setOptions({
-        terrainVisible: cfg.terrainVisible,
-        grassColor: cfg.grassColor,
-        grassRoughness: cfg.grassRoughness,
-        grassRepeat: cfg.grassRepeat,
-        roadVisible: cfg.roadVisible,
-        roadColor: cfg.roadColor,
-        treesVisible: cfg.treesVisible,
-        bigTreesVisible: cfg.bigTreesVisible,
-        palmsVisible: cfg.palmsVisible,
-        islandTreesVisible: cfg.islandTreesVisible,
-        smallTreesVisible: cfg.smallTreesVisible,
-        treesScale: cfg.treesScale,
-        treesTint: cfg.treesTint,
-        shrubsVisible: cfg.shrubsVisible,
-        shrubsScale: cfg.shrubsScale,
-        fernsVisible: cfg.fernsVisible,
-        potsVisible: cfg.potsVisible,
-        diyasVisible: cfg.diyasVisible,
-        diyaIntensity: cfg.diyaIntensity,
-      })
-
-      scheduleAutoSave()
-    }
-
     // Wind reaction: gentle sway for ferns, trees and shrubs only.
     const windPatched = new WeakSet<THREE.Material>()
     const patchWind = (mat: THREE.Material, kind: WindKind) => {
@@ -707,250 +572,6 @@ export function FacadeExperience({ onReady, onSceneReady, onPhase, onProgress, o
         failScene('Unable to load the 3D venue model. Please check your connection and retry.', err)
       },
     )
-
-    let studio: GUI | undefined
-    let opening = false
-    let requested = false
-    toggleStudio.current = (open) => {
-      requested = open
-      if (studio) {
-        studio.show(open)
-        return
-      }
-      if (!open || opening) return
-      opening = true
-      import('lil-gui').then(({ default: GUI }) => {
-        if (disposed || !requested) return
-        const gui = new GUI({ title: 'Aarambika 3D Studio' })
-        studio = gui
-
-        const saveActions = {
-          replayIntro: () => {
-            cfg.mode = 'auto'
-            cfg.overrideScroll = false
-            autoStart = performance.now()
-            gui.controllersRecursive().forEach((c) => c.updateDisplay())
-            applyEnvironment()
-            notify('Replaying aerial intro')
-          },
-          saveNow: () => {
-            saveFacadeConfig(cfg)
-            notify('Saved to browser storage')
-          },
-          copyJSON: () => {
-            const json = JSON.stringify(cfg, null, 2)
-            navigator.clipboard
-              ?.writeText(json)
-              .then(() => notify('Copied JSON config!'))
-              .catch(() => notify('Clipboard blocked — use Download JSON'))
-          },
-          downloadJSON: () => {
-            const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' })
-            const url = URL.createObjectURL(blob)
-            const a = document.createElement('a')
-            a.href = url
-            a.download = 'aarambika-facade-config.json'
-            a.click()
-            URL.revokeObjectURL(url)
-            notify('Downloaded JSON config')
-          },
-          importJSON: () => {
-            const input = document.createElement('input')
-            input.type = 'file'
-            input.accept = 'application/json'
-            input.onchange = async () => {
-              const file = input.files?.[0]
-              if (!file) return
-              try {
-                const parsed = JSON.parse(await file.text()) as Partial<FacadeConfig>
-                Object.assign(cfg, DEFAULT_FACADE_CONFIG, parsed)
-                gui.controllersRecursive().forEach((c) => c.updateDisplay())
-                applyEnvironment()
-                saveFacadeConfig(cfg)
-                notify('Imported & saved config!')
-              } catch {
-                notify('Invalid JSON config file')
-              }
-            }
-            input.click()
-          },
-          captureAsStart: () => {
-            cfg.camStartX = Number(camera.position.x.toFixed(2))
-            cfg.camStartY = Number(camera.position.y.toFixed(2))
-            cfg.camStartZ = Number(camera.position.z.toFixed(2))
-            cfg.targetX = Number(controls.target.x.toFixed(2))
-            cfg.targetY = Number(controls.target.y.toFixed(2))
-            cfg.targetZ = Number(controls.target.z.toFixed(2))
-            gui.controllersRecursive().forEach((c) => c.updateDisplay())
-            applyEnvironment()
-            notify('Captured Orbit camera as Start')
-          },
-          captureAsEnd: () => {
-            cfg.camEndX = Number(camera.position.x.toFixed(2))
-            cfg.camEndY = Number(camera.position.y.toFixed(2))
-            cfg.camEndZ = Number(camera.position.z.toFixed(2))
-            cfg.targetEndX = Number(controls.target.x.toFixed(2))
-            cfg.targetEndY = Number(controls.target.y.toFixed(2))
-            cfg.targetEndZ = Number(controls.target.z.toFixed(2))
-            gui.controllersRecursive().forEach((c) => c.updateDisplay())
-            applyEnvironment()
-            notify('Captured Orbit camera as End')
-          },
-          resetDefaults: () => {
-            Object.assign(cfg, DEFAULT_FACADE_CONFIG)
-            clearFacadeConfig()
-            gui.controllersRecursive().forEach((c) => c.updateDisplay())
-            applyEnvironment()
-            notify('Reset to defaults')
-          },
-        }
-
-        const onChange = () => applyEnvironment()
-
-        const fCam = gui.addFolder('Camera & Motion')
-        fCam.add(cfg, 'mode', ['auto', 'scroll', 'orbit']).name('Camera Mode').onChange(onChange)
-        fCam.add(cfg, 'overrideScroll').name('Manual Scrub').onChange(onChange)
-        fCam.add(cfg, 'scrollPreview', 0, 1, 0.01).name('Scrub Progress').onChange(onChange)
-        fCam.add(saveActions, 'replayIntro').name('Replay Aerial Intro')
-        fCam.add(cfg, 'autoDuration', 2, 40, 0.5).name('Intro Duration (s)').onChange(onChange)
-        fCam.add(cfg, 'autoHold', 0, 15, 0.5).name('End Hold (s)').onChange(onChange)
-        fCam.add(cfg, 'autoLoop').name('Loop (Ping-Pong)').onChange(onChange)
-        fCam.add(cfg, 'fov', 20, 80, 1).name('Desktop FOV Start').onChange(onChange)
-        fCam.add(cfg, 'fovEnd', 20, 80, 1).name('Desktop FOV End').onChange(onChange)
-        fCam.add(cfg, 'fovMobile', 20, 90, 1).name('Mobile FOV Start').onChange(onChange)
-        fCam.add(cfg, 'fovMobileEnd', 20, 90, 1).name('Mobile FOV End').onChange(onChange)
-        fCam.add(cfg, 'camStartX', -60, 60, 0.5).name('Start X').onChange(onChange)
-        fCam.add(cfg, 'camStartY', 1, 60, 0.5).name('Start Y').onChange(onChange)
-        fCam.add(cfg, 'camStartZ', 5, 90, 0.5).name('Start Z').onChange(onChange)
-        fCam.add(cfg, 'camEndX', -60, 60, 0.5).name('End X').onChange(onChange)
-        fCam.add(cfg, 'camEndY', 0.5, 40, 0.25).name('End Y').onChange(onChange)
-        fCam.add(cfg, 'camEndZ', 5, 90, 0.5).name('End Z').onChange(onChange)
-        fCam.add(cfg, 'targetX', -30, 30, 0.5).name('LookAt Start X').onChange(onChange)
-        fCam.add(cfg, 'targetY', -5, 25, 0.5).name('LookAt Start Y').onChange(onChange)
-        fCam.add(cfg, 'targetZ', -30, 30, 0.5).name('LookAt Start Z').onChange(onChange)
-        fCam.add(cfg, 'targetEndX', -30, 30, 0.5).name('LookAt End X').onChange(onChange)
-        fCam.add(cfg, 'targetEndY', -5, 25, 0.25).name('LookAt End Y').onChange(onChange)
-        fCam.add(cfg, 'targetEndZ', -30, 30, 0.5).name('LookAt End Z').onChange(onChange)
-        fCam.add(cfg, 'autoRotate').name('Orbit Auto-Rotate').onChange(onChange)
-        fCam.add(cfg, 'autoRotateSpeed', 0.1, 4, 0.1).name('Rotate Speed').onChange(onChange)
-        fCam.add(saveActions, 'captureAsStart').name('Use Orbit → Start')
-        fCam.add(saveActions, 'captureAsEnd').name('Use Orbit → End')
-        fCam.close()
-
-        const fSky = gui.addFolder('Sky, Sun & Clouds')
-        fSky.add(cfg, 'skyShowSunDisc').name('Show Sun Disc').onChange(onChange)
-        fSky.add(cfg, 'skySunGlow', 0, 80, 0.5).name('Sun Intensity').onChange(onChange)
-        fSky.add(cfg, 'skyMaxRadiance', 1, 16, 0.25).name('Sky HDR Clamp').onChange(onChange)
-        fSky.add(cfg, 'skyTurbidity', 1, 20, 0.2).name('Turbidity (Haze)').onChange(onChange)
-        fSky.add(cfg, 'skyRayleigh', 0, 4, 0.05).name('Rayleigh Scatter').onChange(onChange)
-        fSky.add(cfg, 'skyMieCoefficient', 0, 0.02, 0.0005).name('Mie Glow').onChange(onChange)
-        fSky.add(cfg, 'skyMieDirectionalG', 0, 0.99, 0.01).name('Mie Focus').onChange(onChange)
-        fSky.add(cfg, 'cloudCoverage', 0, 1, 0.02).name('Cloud Coverage').onChange(onChange)
-        fSky.add(cfg, 'cloudDensity', 0, 1, 0.02).name('Cloud Density').onChange(onChange)
-        fSky.add(cfg, 'cloudElevation', 0.05, 1, 0.02).name('Cloud Height').onChange(onChange)
-        fSky.add(cfg, 'cloudScale', 0.00005, 0.001, 0.00002).name('Cloud Scale').onChange(onChange)
-        fSky.add(cfg, 'cloudSpeed', 0, 0.0001, 0.000002).name('Cloud Speed').onChange(onChange)
-        fSky.add(cfg, 'flyCloudsVisible').name('Aerial Mist Clouds').onChange(onChange)
-        fSky.add(cfg, 'flyCloudsOpacity', 0, 1.5, 0.05).name('Mist Cloud Opacity').onChange(onChange)
-        fSky.addColor(cfg, 'cloudLitColor').name('Mist Cloud Lit').onChange(onChange)
-        fSky.addColor(cfg, 'cloudShadowColor').name('Mist Cloud Shade').onChange(onChange)
-        fSky.close()
-
-        const fLight = gui.addFolder('Lighting & Shadows')
-        fLight.addColor(cfg, 'sunColor').name('Sun Color').onChange(onChange)
-        fLight.add(cfg, 'sunIntensity', 0, 8, 0.05).name('Sun Intensity').onChange(onChange)
-        fLight.add(cfg, 'sunStartX', -120, 120, 0.5).name('Sun Start X').onChange(onChange)
-        fLight.add(cfg, 'sunEndX', -120, 120, 0.5).name('Sun End X').onChange(onChange)
-        fLight.add(cfg, 'sunStartY', 2, 70, 0.5).name('Sun Start Y').onChange(onChange)
-        fLight.add(cfg, 'sunEndY', 2, 70, 0.5).name('Sun End Y').onChange(onChange)
-        fLight.add(cfg, 'sunStartZ', -120, 40, 0.5).name('Sun Start Z').onChange(onChange)
-        fLight.add(cfg, 'sunEndZ', -120, 40, 0.5).name('Sun End Z').onChange(onChange)
-        fLight.add(cfg, 'shadows').name('Shadows').onChange(onChange)
-        fLight.add(cfg, 'shadowBias', -0.005, 0.005, 0.0001).name('Shadow Bias').onChange(onChange)
-        fLight.add(cfg, 'shadowNormalBias', 0, 0.5, 0.01).name('Normal Bias').onChange(onChange)
-        fLight.addColor(cfg, 'hemiSkyColor').name('Hemi Sky').onChange(onChange)
-        fLight.addColor(cfg, 'hemiGroundColor').name('Hemi Ground').onChange(onChange)
-        fLight.add(cfg, 'hemiIntensity', 0, 4, 0.05).name('Hemi Intensity').onChange(onChange)
-        fLight.addColor(cfg, 'ambientColor').name('Ambient Color').onChange(onChange)
-        fLight.add(cfg, 'ambientIntensity', 0, 2, 0.05).name('Ambient Intensity').onChange(onChange)
-        fLight.addColor(cfg, 'fillColor').name('Fill Color').onChange(onChange)
-        fLight.add(cfg, 'fillIntensity', 0, 5, 0.05).name('Fill Intensity').onChange(onChange)
-        fLight.add(cfg, 'fillX', -60, 60, 1).name('Fill X').onChange(onChange)
-        fLight.add(cfg, 'fillY', 2, 60, 1).name('Fill Y').onChange(onChange)
-        fLight.add(cfg, 'fillZ', -60, 60, 1).name('Fill Z').onChange(onChange)
-        fLight.close()
-
-        const fPost = gui.addFolder('Post-FX, Fog & Mood')
-        fPost.add(cfg, 'bloomEnabled').name('Bloom Enabled').onChange(onChange)
-        fPost.add(cfg, 'bloomThreshold', 0.4, 4.0, 0.05).name('Bloom Threshold').onChange(onChange)
-        fPost.add(cfg, 'bloomIntensity', 0, 1.0, 0.02).name('Bloom Intensity').onChange(onChange)
-        fPost.add(cfg, 'bloomRadius', 0, 1.0, 0.02).name('Bloom Radius').onChange(onChange)
-        fPost.add(cfg, 'toneMapping', ['ACESFilmic', 'Neutral', 'Reinhard', 'Linear']).name('Tone Mapping').onChange(onChange)
-        fPost.add(cfg, 'exposure', 0.25, 2.5, 0.02).name('Exposure').onChange(onChange)
-        fPost.add(cfg, 'envIntensity', 0, 2.5, 0.05).name('HDRI Reflections').onChange(onChange)
-        fPost.add(cfg, 'fogEnabled').name('Fog Enabled').onChange(onChange)
-        fPost.addColor(cfg, 'fogColor').name('Fog Color').onChange(onChange)
-        fPost.add(cfg, 'fogNear', 5, 300, 1).name('Fog Near').onChange(onChange)
-        fPost.add(cfg, 'fogFar', 30, 800, 5).name('Fog Far').onChange(onChange)
-        fPost.addColor(cfg, 'dawnColor').name('Dawn BG').onChange(onChange)
-        fPost.addColor(cfg, 'duskColor').name('Dusk BG').onChange(onChange)
-        fPost.close()
-
-        const fNature = gui.addFolder('Trees & Grass')
-        fNature.add(cfg, 'windEnabled').name('Wind Enabled').onChange(onChange)
-        fNature.add(cfg, 'windSpeed', 0, 3, 0.05).name('Wind Speed').onChange(onChange)
-        fNature.add(cfg, 'birdsVisible').name('Birds Visible').onChange(onChange)
-        fNature.add(cfg, 'terrainVisible').name('Horizon Terrain').onChange(onChange)
-        fNature.addColor(cfg, 'grassColor').name('Grass Color').onChange(onChange)
-        fNature.add(cfg, 'grassRoughness', 0.2, 1.2, 0.02).name('Grass Roughness').onChange(onChange)
-        fNature.add(cfg, 'grassRepeat', 16, 140, 2).name('Grass Tiling').onChange(onChange)
-        fNature.add(cfg, 'glbGrassBladesVisible').name('Grass Blades (GLB)').onChange(onChange)
-        fNature.add(cfg, 'roadVisible').name('Road Extension').onChange(onChange)
-        fNature.addColor(cfg, 'roadColor').name('Road Color').onChange(onChange)
-        fNature.add(cfg, 'treesVisible').name('Forest Trees (All)').onChange(onChange)
-        fNature.add(cfg, 'bigTreesVisible').name('Big Canopy Trees').onChange(onChange)
-        fNature.add(cfg, 'palmsVisible').name('Coconut Palms').onChange(onChange)
-        fNature.add(cfg, 'islandTreesVisible').name('Island Trees').onChange(onChange)
-        fNature.add(cfg, 'smallTreesVisible').name('Small Trees').onChange(onChange)
-        fNature.add(cfg, 'treesScale', 0.4, 1.8, 0.05).name('Forest Tree Scale').onChange(onChange)
-        fNature.addColor(cfg, 'treesTint').name('Forest Tree Tint').onChange(onChange)
-        fNature.add(cfg, 'glbTreesVisible').name('Core Trees (GLB)').onChange(onChange)
-        fNature.add(cfg, 'shrubsVisible').name('Shrubs & Hedges').onChange(onChange)
-        fNature.add(cfg, 'shrubsScale', 0.4, 1.8, 0.05).name('Shrub Scale').onChange(onChange)
-        fNature.close()
-
-        const fProps = gui.addFolder('Ferns, Pots & Diyas')
-        fProps.add(cfg, 'fernsVisible').name('Ferns (Poly Haven)').onChange(onChange)
-        fProps.add(cfg, 'potsVisible').name('Ceramic Pots').onChange(onChange)
-        fProps.add(cfg, 'diyasVisible').name('Brass Diyas').onChange(onChange)
-        fProps.add(cfg, 'diyaIntensity', 0, 6, 0.1).name('Diya Flame Glow').onChange(onChange)
-        fProps.close()
-
-        const fModel = gui.addFolder('Pavilion Model')
-        fModel.add(cfg, 'modelX', -30, 30, 0.25).name('Pos X').onChange(onChange)
-        fModel.add(cfg, 'modelY', -20, 20, 0.25).name('Pos Y').onChange(onChange)
-        fModel.add(cfg, 'modelZ', -30, 30, 0.25).name('Pos Z').onChange(onChange)
-        fModel.add(cfg, 'modelRotY', -180, 180, 1).name('Rotate Y°').onChange(onChange)
-        fModel.add(cfg, 'modelScale', 0.2, 3, 0.02).name('Scale').onChange(onChange)
-        fModel.close()
-
-        const fSave = gui.addFolder('Save & Export')
-        fSave
-          .add(cfg, 'autoSave')
-          .name('Auto-Save Config')
-          .onChange(() => {
-            saveFacadeConfig(cfg)
-            notify(cfg.autoSave ? 'Auto-save ON' : 'Auto-save OFF')
-          })
-        fSave.add(saveActions, 'saveNow').name('Save Now')
-        fSave.add(saveActions, 'copyJSON').name('Copy JSON')
-        fSave.add(saveActions, 'downloadJSON').name('Download JSON')
-        fSave.add(saveActions, 'importJSON').name('Import JSON')
-        fSave.add(saveActions, 'resetDefaults').name('Reset Defaults')
-      }).catch(() => {
-        if (!disposed) notify('Studio failed to load. Close and retry.')
-      }).finally(() => { opening = false })
-    }
 
     let lastViewW = 0
     let lastViewH = 0
@@ -1219,22 +840,11 @@ export function FacadeExperience({ onReady, onSceneReady, onPhase, onProgress, o
     })
     visibility.observe(hero ?? root)
 
-    // Keyboard shortcut: Ctrl+Shift+G toggles the controller panel
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'g') {
-        e.preventDefault()
-        setPanelOpen((v) => !v)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-
     return () => {
       disposed = true
       startAutoRef.current = null
       triggerInit = null
       cancelAnimationFrame(raf)
-      window.clearTimeout(saveToastTimer)
-      window.removeEventListener('keydown', onKey)
       visibility.disconnect()
       observer.disconnect()
       stage.removeEventListener('pointermove', track)
@@ -1248,8 +858,6 @@ export function FacadeExperience({ onReady, onSceneReady, onPhase, onProgress, o
       flyClouds.forEach((c) => c.mat.dispose())
       draco.dispose()
       controls.dispose()
-      studio?.destroy()
-      toggleStudio.current = null
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh) {
           if (o instanceof THREE.InstancedMesh) o.dispose()
@@ -1270,11 +878,6 @@ export function FacadeExperience({ onReady, onSceneReady, onPhase, onProgress, o
     }
   }, [])
 
-  // Toggle panel visibility cleanly whenever panelOpen changes
-  useEffect(() => {
-    toggleStudio.current?.(panelOpen)
-  }, [panelOpen])
-
   return (
     <section
       ref={section}
@@ -1293,23 +896,6 @@ export function FacadeExperience({ onReady, onSceneReady, onPhase, onProgress, o
           background: failed ? "url('/images/hero-sunrise.jpg') center / cover" : 'transparent',
         }}
       />
-
-      <button
-        type="button"
-        className={styles.facadeCtrlToggle}
-        aria-pressed={panelOpen}
-        aria-label={panelOpen ? 'Close 3D Studio controls' : 'Open 3D Studio controls'}
-        onClick={() => setPanelOpen((v) => !v)}
-      >
-        <SlidersHorizontal size={13} aria-hidden="true" />
-        <span>{panelOpen ? 'Close Studio' : 'Studio'}</span>
-      </button>
-
-      {panelOpen && toast && (
-        <div className={styles.facadeCtrlToast} role="status">
-          {toast}
-        </div>
-      )}
     </section>
   )
 }

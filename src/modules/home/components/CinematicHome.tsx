@@ -27,16 +27,3 @@ const Scene = lazy(() => import('./FacadeExperience')
 export function Facade(props: SceneProps) {
   return <Suspense fallback={null}><Scene {...props}/></Suspense>
 }
-
-/** Full-screen, overlay-free cinematic landing: the 3D scene plays automatically on load. */
-export function CinematicHome() {
-  useEffect(() => {
-    document.title = 'Aarambika | Where Nature Celebrates With You'
-  }, [])
-
-  return (
-    <main id="main" className={gardenRevealStyles.cinematic}>
-      <Facade />
-    </main>
-  )
-}

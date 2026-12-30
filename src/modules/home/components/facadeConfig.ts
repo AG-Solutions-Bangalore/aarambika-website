@@ -1,16 +1,9 @@
-/**
- * Saved 3D environment & camera configuration for the hero FacadeExperience.
- * Adjust values live using the floating `lil-gui` controller, click "Copy JSON Config"
- * (or "Save" to persist in localStorage), and paste any finalized preset right here.
- */
+/** Camera and environment settings for the 3D hero. */
 
 export type ToneMappingName = 'ACESFilmic' | 'Neutral' | 'Reinhard' | 'Linear'
 export type CameraMode = 'auto' | 'scroll' | 'orbit'
 
 export interface FacadeConfig {
-  // Persistence
-  autoSave: boolean
-
   mode: CameraMode
   overrideScroll: boolean
   scrollPreview: number
@@ -142,8 +135,6 @@ export interface FacadeConfig {
 export const FACADE_STORAGE_KEY = 'aarambika:facade-config:v16'
 
 export const DEFAULT_FACADE_CONFIG: FacadeConfig = {
-  autoSave: true,
-
   mode: 'auto',
   overrideScroll: false,
   scrollPreview: 1,
@@ -271,21 +262,5 @@ export function loadFacadeConfig(): FacadeConfig {
     return { ...DEFAULT_FACADE_CONFIG, ...parsed }
   } catch {
     return { ...DEFAULT_FACADE_CONFIG }
-  }
-}
-
-export function saveFacadeConfig(cfg: FacadeConfig): void {
-  try {
-    localStorage.setItem(FACADE_STORAGE_KEY, JSON.stringify(cfg, null, 2))
-  } catch {
-    // Ignore storage quota errors in restricted browsing modes
-  }
-}
-
-export function clearFacadeConfig(): void {
-  try {
-    localStorage.removeItem(FACADE_STORAGE_KEY)
-  } catch {
-    // Ignore
   }
 }
