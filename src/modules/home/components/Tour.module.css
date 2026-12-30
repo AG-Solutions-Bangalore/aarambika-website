@@ -348,6 +348,33 @@
   color: var(--champagne-soft);
 }
 
+.locationContact {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-style: normal;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgba(248, 245, 238, 0.78);
+}
+
+.locationContact span,
+.locationContact a {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.locationContact svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--champagne-soft);
+}
+
+.locationContact a:hover {
+  color: var(--champagne-soft);
+}
+
 .location figure {
   position: relative;
   overflow: clip;

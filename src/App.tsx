@@ -1,22 +1,35 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import sharedStyles from './modules/home/components/Shared.module.css'
 import { magnetize } from './lib/sheryMotion'
+import { SiteDataProvider } from './context/SiteDataContext'
 
 import HomePage from './modules/home/pages/HomePage'
 import { useMotionPrefs } from './hooks/useMotionPrefs'
 import { useSmoothScroll } from './hooks/useSmoothScroll'
 
-export default function App() {
+const CrmApp = lazy(() => import('./modules/crm/CrmApp'))
+
+function isCrmPath() {
+  const path = location.pathname.replace(/\/+$/, '') || '/'
+  return path === '/crm' || path.startsWith('/crm/')
+}
+
+function WebsiteApp() {
   const { reducedMotion } = useMotionPrefs()
   useSmoothScroll(reducedMotion)
   useEffect(() => { magnetize() }, [])
 
   return (
     <div className={sharedStyles.appShell}>
-
-
       <HomePage />
-
     </div>
   )
+}
+
+export default function App() {
+  if (isCrmPath()) {
+    return <Suspense fallback={<div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#f4f1ea', color: '#153e2f', fontFamily: 'sans-serif' }}>Loading workspace…</div>}><CrmApp /></Suspense>
+  }
+
+  return <SiteDataProvider><WebsiteApp /></SiteDataProvider>
 }

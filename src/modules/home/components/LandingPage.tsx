@@ -2,11 +2,14 @@ import clsx from 'clsx'
 import sharedStyles from './Shared.module.css'
 import styles from './LandingPage.module.css'
 import tourStyles from './Tour.module.css'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUp, ArrowUpRight, Menu, X } from 'lucide-react'
 import { BrandMark } from '../../../components/BrandMark'
 import { FluidWordmark } from '../../../components/FluidWordmark'
 import { NAV_LINKS, FACADE, HALL, ROOF, SITE_META } from '../../../constant/site'
+import { hallCover, resolveImageUrl, sortByOrder, type SitemapEntry } from '../../../lib/api'
+import { legacyHallMatcher } from '../../../lib/siteContent'
+import { useSiteData } from '../../../context/SiteDataContext'
 import { SplitText, gsap, useGSAP } from '../../../lib/gsap'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 import { getLenis } from '../../../hooks/useSmoothScroll'
@@ -32,6 +35,64 @@ const formAtPath = (): Selection | null => {
   if (location.pathname === '/enquire') return { kind: 'enquire' }
   return null
 }
+
+type FooterLink = { label: string; href?: string; selection?: Selection }
+
+/** Backend sitemap rows become footer links; only routes this site implements are rendered. */
+const SITEMAP_PAGE_PATHS = new Set([
+  'about', 'spaces', 'spaces/hall', 'spaces/roof-garden', 'amenities', 'gallery',
+  'contact', 'celebrations', 'dining', 'privacy',
+])
+
+function sitemapLink(entry: SitemapEntry): FooterLink | null {
+  if (String(entry.page_two_status || 'Active').toLowerCase() !== 'active') return null
+  const raw = String(entry.page_two_url || '').trim()
+  if (!raw) return null
+  const slug = raw
+    .replace(/^https?:\/\/[^/]+\//i, '')
+    .replace(/^\/+|\/+$/g, '')
+    .replace(/[?#].*$/, '')
+    .replace(/\.(html?|php)$/i, '')
+    .toLowerCase()
+  const type = String(entry.page_two_type || '').toLowerCase()
+  const label = String(entry.page_two_name || slug).trim() || slug
+  if (slug === 'booking' || slug === 'book' || type === 'booking') return { label, selection: { kind: 'booking' } }
+  if (slug === 'enquire' || slug === 'enquiry' || type === 'enquire') return { label, selection: { kind: 'enquire' } }
+  if (slug === 'home') return { label, href: '/' }
+  if (SITEMAP_PAGE_PATHS.has(slug)) return { label, href: '/' + slug }
+  return null
+}
+
+function SpaceDetail({ areaId, fallback }: { areaId: string; fallback: { title: string; src: string; text: string } }) {
+  const { halls } = useSiteData()
+  const hall = useMemo(() => halls.find(item => legacyHallMatcher(areaId)(item.hall)), [halls, areaId])
+  const photos = useMemo(() => {
+    if (!hall) return []
+    const list = sortByOrder(hall.images)
+      .filter(image => String(image.hall_images_status ?? 'Active').toLowerCase() !== 'inactive')
+      .map(image => resolveImageUrl(image.hall_images, 'Hall', ''))
+      .filter(Boolean)
+    return list.length ? list : [hallCover(hall, fallback.src)]
+  }, [hall, fallback.src])
+  const [active, setActive] = useState(0)
+  const safeIndex = Math.min(active, Math.max(photos.length - 1, 0))
+  const current = photos[safeIndex] || fallback.src
+  const title = hall?.hall || fallback.title
+  return <div className={styles.spaceTrack}>
+    <section data-wrap className={clsx(sharedStyles.section, sharedStyles.wrap, sharedStyles.split, styles.detail, styles.spaceDetail)}>
+      <figure><Picture src={current} alt={title} eager /><PhotoLabel src={current} /></figure>
+      <div>
+        <h1>{title}</h1>
+        <p>{fallback.text}</p>
+        {photos.length > 1 && <div className={styles.spaceThumbs} role="group" aria-label="Hall photos">
+          {photos.map((photo, index) => <button key={photo + index} type="button" aria-pressed={safeIndex === index} aria-label={'Show photo ' + (index + 1) + ' of ' + title} onClick={() => setActive(index)}><Picture src={photo} alt="" /></button>)}
+        </div>}
+        <p className={styles.spaceCount}>{photos.length > 1 ? photos.length + ' photos from Aarambika' : 'Aarambika venue photo'}</p>
+      </div>
+    </section>
+  </div>
+}
+
 function About({ title, src, text }: typeof pages['/about']) {
   const track = useRef<HTMLDivElement>(null)
   const copy = useRef<HTMLParagraphElement>(null)
@@ -74,6 +135,8 @@ function About({ title, src, text }: typeof pages['/about']) {
 
 function Details({ path, open }: { path: string; open: OpenForm }) {
   if (path === '/about') return <About {...pages['/about']} />
+  if (path === '/spaces/hall') return <SpaceDetail areaId="grand-hall" fallback={pages['/spaces/hall']} />
+  if (path === '/spaces/roof-garden') return <SpaceDetail areaId="rooftop-garden" fallback={pages['/spaces/roof-garden']} />
   if (path === '/amenities') return <Amenities full />
   if (path === '/gallery') return <Gallery full />
   if (path === '/contact') return <Location full open={open} />
@@ -96,18 +159,38 @@ function FlipText({ children }: { children: string }) {
 
 function Footer({ open, home }: { open: OpenForm; home: boolean }) {
   const [year] = useState(() => new Date().getFullYear())
+  const { company, sitemap } = useSiteData()
+  const quickLinks = useMemo(() => sitemap.map(sitemapLink).filter((link): link is FooterLink => link !== null), [sitemap])
+  const mobile = company?.company_mobile_no?.trim() || ''
+  const landline = company?.company_landline_no?.trim() || ''
+  const email = company?.company_email?.trim() || ''
+  const address = company?.company_address?.trim() || ''
+  const telHref = (value: string) => 'tel:' + value.replace(/[^\d+]/g, '')
+
   return <footer data-dark className={sharedStyles.dark}>
     <div data-footer-panel className={styles.footerPanel}>
       <div data-wrap className={sharedStyles.wrap}>
         <div className={styles.footTop}>
           <div><a href="/" aria-label="Aarambika home"><BrandMark /></a>
-            <p>A Bali-inspired convention hall and rooftop garden in Bengaluru.</p>
+            <p>A Bali-inspired convention hall and rooftop garden in {SITE_META.location}.</p>
           </div>
           <div><h3>Venue</h3><a href="/about"><FlipText>About</FlipText></a><a href="/#spaces"><FlipText>Spaces</FlipText></a><a href="/spaces/hall"><FlipText>Grand Hall</FlipText></a><a href="/spaces/roof-garden"><FlipText>Rooftop Garden</FlipText></a></div>
-          <div><h3>Plan</h3><a href="/celebrations"><FlipText>Celebrations</FlipText></a><a href="/dining"><FlipText>Dining</FlipText></a><a href="/amenities"><FlipText>Amenities</FlipText></a><a href="/gallery"><FlipText>Gallery</FlipText></a></div>
-          <div><h3>Contact</h3><a href="/contact"><FlipText>Directions</FlipText></a>
-            <button onClick={() => open({ kind: 'booking' })}><FlipText>Booking</FlipText></button>
-            <button onClick={() => open({ kind: 'enquire' })}><FlipText>Enquiry</FlipText></button>
+          <div><h3>Explore</h3><a href="/celebrations"><FlipText>Celebrations</FlipText></a><a href="/dining"><FlipText>Dining</FlipText></a><a href="/amenities"><FlipText>Amenities</FlipText></a><a href="/gallery"><FlipText>Gallery</FlipText></a><a href="/contact"><FlipText>Contact</FlipText></a></div>
+          <div><h3>Quick links</h3>
+            {quickLinks.length ? quickLinks.map(link => link.selection
+              ? <button key={link.label + link.selection.kind} onClick={() => open(link.selection!)}><FlipText>{link.label}</FlipText></button>
+              : <a key={link.label + link.href} href={link.href}><FlipText>{link.label}</FlipText></a>)
+              : <>
+                <button onClick={() => open({ kind: 'booking' })}><FlipText>Booking</FlipText></button>
+                <button onClick={() => open({ kind: 'enquire' })}><FlipText>Enquiry</FlipText></button>
+              </>}
+            <address className={styles.footContact}>
+              {address && <span>{address}</span>}
+              {mobile && <a href={telHref(mobile)}>{mobile}</a>}
+              {landline && landline !== mobile && <a href={telHref(landline)}>{landline}</a>}
+              {email && <a href={'mailto:' + email}>{email}</a>}
+              {!address && !mobile && !landline && !email && <span>Bengaluru, Karnataka</span>}
+            </address>
           </div>
           <a className={sharedStyles.circle} data-magnet aria-label="Back to top" href={home ? '#top' : '/'}><ArrowUp /></a>
         </div>

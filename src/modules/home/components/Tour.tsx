@@ -6,7 +6,8 @@ import { Facade } from './CinematicHome'
 import { animate } from 'animejs'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrowDownRight, ArrowUpRight, Check, Plus, Sun, Moon } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Check, Plus, Sun, Moon, MapPin, Phone, Mail } from 'lucide-react'
+import { useSiteData } from '../../../context/SiteDataContext'
 import { DAY, ENTRANCES, FACADE, FACILITIES, FOUNTAIN, GATE, NIGHT, OVERVIEW, SITE_META } from '../../../constant/site'
 
 import { whenIdle } from './motion'
@@ -189,10 +190,19 @@ export function Amenities({ full = false }: { full?: boolean }) {
 
 export function Location({ open, full = false }: { open: OpenForm; full?: boolean }) {
   const Heading = full ? 'h1' : 'h2'
+  const { company } = useSiteData()
+  const phone = company?.company_mobile_no || company?.company_landline_no || ''
+  const phoneHref = phone.replace(/[^\d+]/g, '')
+  const email = company?.company_email || ''
   return <section data-dark className={clsx(styles.location, sharedStyles.split, sharedStyles.dark)} id="location">
     <div className={styles.locationText} data-location-text>
       <Heading>Find us in{' '}<br /><em>Bengaluru.</em></Heading>
       <p>Choose an entrance and our team will share directions for your visit.</p>
+      {(company?.company_address || phone || email) && <address className={styles.locationContact}>
+        {company?.company_address && <span><MapPin size={15} aria-hidden="true" />{company.company_address}</span>}
+        {phone && <a href={'tel:' + phoneHref}><Phone size={15} aria-hidden="true" />{phone}{company?.company_landline_no && company.company_landline_no !== phone ? ' / ' + company.company_landline_no : ''}</a>}
+        {email && <a href={'mailto:' + email}><Mail size={15} aria-hidden="true" />{email}</a>}
+      </address>}
       <div data-sequence>{ENTRANCES.map(entry => <button className={styles.approach} key={entry.id} onClick={() => open({ kind: 'enquire', message: entry.prefill })}>
         <span>{entry.label}</span><span>Ask for directions <ArrowUpRight /></span>
       </button>)}
