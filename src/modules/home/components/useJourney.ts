@@ -28,7 +28,7 @@ export function headerHeight() {
  *   CSS variables (no layout reads once geometry is cached).
  * - All decorative scroll animation lives in useCinematics (GSAP + Lenis).
  */
-export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof: boolean) => void) {
+export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof: boolean) => void, heroReady = true) {
   const { reducedMotion, isMobile } = useMotionPrefs()
   useSectionReveals(root, reducedMotion)
   useCinematics(root)
@@ -116,7 +116,8 @@ export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof
     measure()
     sync()
 
-    if (!reducedMotion && hero) {
+    // Hero motion arms only after the 3D scene is live and the intro has completed.
+    if (!reducedMotion && hero && heroReady) {
       gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom bottom', scrub: true } })
         .to('[data-hero-content]', { yPercent: 30, opacity: 0, duration: 0.6 }, 0)
         .to('[data-tour-link] svg:first-child', { x: isMobile ? '14vw' : '-21vw', y: '-36vh', rotation: 32, duration: 0.95 }, 0)
@@ -131,7 +132,7 @@ export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof
       window.removeEventListener('scroll', request)
       dining?.style.removeProperty('--day')
     }
-  }, { scope: root, dependencies: [reducedMotion, isMobile], revertOnUpdate: true })
+  }, { scope: root, dependencies: [reducedMotion, isMobile, heroReady], revertOnUpdate: true })
 
   return { refresh, reducedMotion }
 }

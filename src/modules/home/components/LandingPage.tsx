@@ -12,10 +12,11 @@ import { hallCover, resolveImageUrl, sortByOrder, type SitemapEntry } from '../.
 import { legacyHallMatcher } from '../../../lib/siteContent'
 import { shouldPlayIntro, type IntroPhase } from '../../../lib/scroll'
 import { useSiteData } from '../../../context/SiteDataContext'
-import { SplitText, gsap, useGSAP } from '../../../lib/gsap'
+import { SplitText, ScrollTrigger, gsap, useGSAP } from '../../../lib/gsap'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 import { getLenis } from '../../../hooks/useSmoothScroll'
-import { Actions, Amenities, Dining, Entrances, Facts, Gardens, Hero, Invitation, Location } from './Tour'
+import { Actions, Amenities, Dining, Facts, Gardens, Hero, Invitation, Location } from './Tour'
+import { PropertyHighlights } from './PropertyHighlights'
 import { Gallery, PhotoLabel, Picture } from './Views'
 import { Occasions } from './Occasions'
 import { Spaces } from './Spaces'
@@ -238,7 +239,17 @@ function SitePage({ path }: { path: string }) {
     setIntroPhase('LOADING')
     setRetryKey(k => k + 1)
   }, [])
-  const { refresh } = useJourney(root, setRoof)
+  const heroReady = introPhase === 'COMPLETE' && isSceneReady
+  const { refresh } = useJourney(root, setRoof, heroReady)
+  // Recalculate all scroll geometry once the intro has cleared and the scene is live.
+  useEffect(() => {
+    if (!heroReady) return
+    let alive = true
+    const kick = () => { if (alive) ScrollTrigger.refresh() }
+    const frame = requestAnimationFrame(kick)
+    document.fonts.ready.then(kick)
+    return () => { alive = false; cancelAnimationFrame(frame) }
+  }, [heroReady])
   const headerToggle = useRef<HTMLButtonElement>(null)
   const open: OpenForm = options => {
     if (menu) headerToggle.current?.focus()
@@ -283,8 +294,10 @@ function SitePage({ path }: { path: string }) {
       const isTop = hash === '#top'
       if (hash === '#spaces') setRoof(false)
       const lenis = getLenis()
-      if (hash === '#entrances' && lenis) lenis.scrollTo(target, { offset: -headerHeight(), duration: 1.65 })
-      else jumpTo(target, isTop ? 0 : -headerHeight())
+      if (hash === '#entrances') {
+        if (lenis) lenis.scrollTo(target, { duration: 1.65 })
+        else jumpTo(target, 0)
+      } else jumpTo(target, isTop ? 0 : -headerHeight())
       const focus = target.querySelector<HTMLElement>('h1,h2') || target
       focus.tabIndex = -1
       focus.focus({ preventScroll: true })
@@ -335,13 +348,14 @@ function SitePage({ path }: { path: string }) {
           introActive={introActive}
           suppressArrival={introHandled}
           revealed={introPhase === 'COMPLETE'}
+          transitionReady={heroReady}
           retryKey={retryKey}
           onSceneReady={handleSceneReady}
           onPhase={setIntroPhase}
           onProgress={setLoadProgress}
           onError={handleSceneError}
         />
-        <Entrances open={open} />
+        <PropertyHighlights open={open} />
         <Facts />
         <Spaces roof={roof} setRoof={setRoof} open={open} refresh={refresh} />
         <Gardens />

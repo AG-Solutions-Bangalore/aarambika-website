@@ -3,10 +3,11 @@ import sharedStyles from './Shared.module.css'
 import gardenRevealStyles from './GardenReveal.module.css'
 import styles from './Tour.module.css'
 import { Facade } from './CinematicHome'
+import { HeroScrollTransition } from './HeroScrollTransition'
 import { animate } from 'animejs'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrowDownRight, ArrowUpRight, Check, Plus, Sun, Moon, MapPin, Phone, Mail } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Plus, Sun, Moon, MapPin, Phone, Mail } from 'lucide-react'
 import { useSiteData } from '../../../context/SiteDataContext'
 import { DAY, ENTRANCES, FACADE, FACILITIES, FOUNTAIN, GATE, NIGHT, OVERVIEW, SITE_META } from '../../../constant/site'
 import type { IntroPhase } from '../../../lib/scroll'
@@ -25,6 +26,7 @@ export interface HeroProps {
   introActive?: boolean
   suppressArrival?: boolean
   revealed?: boolean
+  transitionReady?: boolean
   retryKey?: number
   onSceneReady?: () => void
   onPhase?: (phase: IntroPhase) => void
@@ -42,6 +44,7 @@ function GardenStage({
   introActive = false,
   suppressArrival = false,
   revealed = true,
+  transitionReady = false,
   retryKey = 0,
   onSceneReady,
   onPhase,
@@ -106,28 +109,7 @@ function GardenStage({
         Explore the venue <ArrowDownRight size={18} />
       </a>
 
-    </div>
-  </section>
-}
-
-export function Entrances({ open }: { open: OpenForm }) {
-  const [active, setActive] = useState(0)
-  const src = active ? FOUNTAIN : GATE
-  return <section data-wrap className={clsx(styles.entry, sharedStyles.section, sharedStyles.wrap, sharedStyles.split)} id="entrances">
-    <figure className={clsx(sharedStyles.arch, styles.entryFigure)}>
-      <div className={styles.entryCard} data-entry-card>
-        <div className={styles.entryTilt}>
-          <div data-frame data-drift className={sharedStyles.frame}><Picture key={src} src={src} alt={ENTRANCES[active].headline} /></div>
-          <PhotoLabel src={src} />
-        </div>
-      </div>
-    </figure>
-    <div data-entry-copy>
-      <h2>Two entrances.<br /><em>One warm welcome.</em></h2>
-      <div data-sequence className={styles.choices} role="group" aria-label="Choose entrance">{ENTRANCES.map((item, i) => <button key={item.id} aria-pressed={active === i} onClick={() => setActive(i)}>{active === i && <Check size={14} />}{item.label}</button>)}</div>
-      <p aria-live="polite"><span key={active} className={styles.selection}>{ENTRANCES[active].description}</span></p>
-      <div data-actions className={sharedStyles.actions}><a href="#spaces" data-btn className={sharedStyles.btn}>Explore spaces <ArrowDownRight /></a>
-        <button data-link className={sharedStyles.link} onClick={() => open({ kind: 'enquire', message: ENTRANCES[active].prefill })}>Ask for directions <ArrowUpRight /></button></div>
+      <HeroScrollTransition ready={transitionReady} />
     </div>
   </section>
 }

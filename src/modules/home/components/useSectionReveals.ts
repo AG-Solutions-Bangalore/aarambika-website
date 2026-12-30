@@ -83,7 +83,7 @@ export function useSectionReveals(root: RefObject<HTMLElement | null>, reduced: 
         active.get(target)?.()
       }
     }
-    const elements = page.querySelectorAll<HTMLElement>('main > section:not([data-hero]) :is(' + targets + ')')
+    const elements = page.querySelectorAll<HTMLElement>('main > section:not([data-hero]):not([data-highlights]) :is(' + targets + ')')
     elements.forEach(el => {
       if (!el.closest('dialog, [hidden]')) observer.observe(el)
     })
