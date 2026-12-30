@@ -99,7 +99,7 @@ function cubicBezier(x1: number, y1: number, x2: number, y2: number): (progress:
 
 const EASE_APERTURE = cubicBezier(0.65, 0, 0.16, 1)
 const EASE_GROW = cubicBezier(0.7, 0, 0.15, 1)
-const EASE_COMPLETE = cubicBezier(0.78, 0, 0.12, 1)
+const EASE_COMPLETE = cubicBezier(0.32, 0, 0.18, 1)
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
@@ -451,7 +451,7 @@ export function WebsiteIntro({
           ease: EASE_GROW,
           onUpdate: renderMask,
         },
-        0.9,
+        0.62,
       )
       // Phase C: Arch sweeps strictly beyond every viewport edge and corner with full opacity maintained.
       tl.to(
@@ -462,7 +462,7 @@ export function WebsiteIntro({
           ease: EASE_COMPLETE,
           onUpdate: renderMask,
         },
-        1.76,
+        1.28,
       )
 
       const totalDuration = tl.duration()

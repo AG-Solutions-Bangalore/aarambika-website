@@ -3,7 +3,6 @@ import sharedStyles from './Shared.module.css'
 import gardenRevealStyles from './GardenReveal.module.css'
 import styles from './Tour.module.css'
 import { Facade } from './CinematicHome'
-import { HeroScrollTransition } from './HeroScrollTransition'
 import { animate } from 'animejs'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -26,7 +25,6 @@ export interface HeroProps {
   introActive?: boolean
   suppressArrival?: boolean
   revealed?: boolean
-  transitionReady?: boolean
   retryKey?: number
   onSceneReady?: () => void
   onPhase?: (phase: IntroPhase) => void
@@ -44,7 +42,6 @@ function GardenStage({
   introActive = false,
   suppressArrival = false,
   revealed = true,
-  transitionReady = false,
   retryKey = 0,
   onSceneReady,
   onPhase,
@@ -108,8 +105,6 @@ function GardenStage({
         </svg>
         Explore the venue <ArrowDownRight size={18} />
       </a>
-
-      <HeroScrollTransition ready={transitionReady} />
     </div>
   </section>
 }

@@ -295,8 +295,10 @@ function SitePage({ path }: { path: string }) {
       if (hash === '#spaces') setRoof(false)
       const lenis = getLenis()
       if (hash === '#entrances') {
-        if (lenis) lenis.scrollTo(target, { duration: 1.65 })
-        else jumpTo(target, 0)
+        const panel = target.querySelector<HTMLElement>('[data-highlights-panel]')
+        const offset = panel ? (target.offsetHeight - panel.offsetHeight) * 0.41 : 0
+        if (lenis) lenis.scrollTo(target, { offset, duration: 1.65 })
+        else jumpTo(target, offset)
       } else jumpTo(target, isTop ? 0 : -headerHeight())
       const focus = target.querySelector<HTMLElement>('h1,h2') || target
       focus.tabIndex = -1
@@ -348,7 +350,6 @@ function SitePage({ path }: { path: string }) {
           introActive={introActive}
           suppressArrival={introHandled}
           revealed={introPhase === 'COMPLETE'}
-          transitionReady={heroReady}
           retryKey={retryKey}
           onSceneReady={handleSceneReady}
           onPhase={setIntroPhase}

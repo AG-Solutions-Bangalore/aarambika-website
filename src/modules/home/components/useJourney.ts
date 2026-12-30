@@ -1,7 +1,7 @@
 import { useSectionReveals } from './useSectionReveals'
 import { useCinematics } from './useCinematics'
 import { useCallback, useRef, type RefObject } from 'react'
-import { gsap, ScrollTrigger, useGSAP } from '../../../lib/gsap'
+import { ScrollTrigger, useGSAP } from '../../../lib/gsap'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 import { clamp, smoothstep } from '../../../lib/utils'
 import { getLenis } from '../../../hooks/useSmoothScroll'
@@ -29,7 +29,7 @@ export function headerHeight() {
  * - All decorative scroll animation lives in useCinematics (GSAP + Lenis).
  */
 export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof: boolean) => void, heroReady = true) {
-  const { reducedMotion, isMobile } = useMotionPrefs()
+  const { reducedMotion } = useMotionPrefs()
   useSectionReveals(root, reducedMotion)
   useCinematics(root)
   const update = useRef<() => void>(() => {})
@@ -45,11 +45,16 @@ export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof
     let disposed = false
     let raf = 0
     let solid = false
-    const geo = { heroTop: 0, roomsTop: 0, roomsHeight: 0, roomsTravel: 0, diningTop: 0, diningHeight: 0 }
+    const geo = { solidAt: 0, roomsTop: 0, roomsHeight: 0, roomsTravel: 0, diningTop: 0, diningHeight: 0 }
 
     const measure = () => {
       const y = window.scrollY
-      geo.heroTop = hero ? hero.getBoundingClientRect().top + y : 0
+      // Switch before the circular edge reaches the fixed navigation.
+      const stageHeight = hero?.firstElementChild?.clientHeight ?? 0
+      const navOffset = reducedMotion
+        ? stageHeight - header.offsetHeight
+        : (hero ? hero.offsetHeight - stageHeight : 0) * 0.54
+      geo.solidAt = hero ? hero.getBoundingClientRect().top + y + navOffset : 0
       if (rooms) {
         const box = rooms.getBoundingClientRect()
         const panel = rooms.firstElementChild?.getBoundingClientRect()
@@ -71,7 +76,7 @@ export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof
       const vh = window.innerHeight
       const hh = header.offsetHeight
 
-      const nextSolid = !hero || y > geo.heroTop + 32
+      const nextSolid = !hero || y > geo.solidAt
       if (nextSolid !== solid) {
         solid = nextSolid
         header.toggleAttribute('data-solid', solid)
@@ -116,14 +121,6 @@ export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof
     measure()
     sync()
 
-    // Hero motion arms only after the 3D scene is live and the intro has completed.
-    if (!reducedMotion && hero && heroReady) {
-      gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom bottom', scrub: true } })
-        .to('[data-hero-content]', { yPercent: 30, opacity: 0, duration: 0.6 }, 0)
-        .to('[data-tour-link] svg:first-child', { x: isMobile ? '14vw' : '-21vw', y: '-36vh', rotation: 32, duration: 0.95 }, 0)
-        .to('[data-hero-shade]', { opacity: 0.25, duration: 0.65 }, 0)
-    }
-
     return () => {
       disposed = true
       observer.disconnect()
@@ -132,7 +129,7 @@ export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof
       window.removeEventListener('scroll', request)
       dining?.style.removeProperty('--day')
     }
-  }, { scope: root, dependencies: [reducedMotion, isMobile, heroReady], revertOnUpdate: true })
+  }, { scope: root, dependencies: [reducedMotion, heroReady], revertOnUpdate: true })
 
   return { refresh, reducedMotion }
 }
