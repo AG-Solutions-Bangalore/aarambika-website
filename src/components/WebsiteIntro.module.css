@@ -1,0 +1,118 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: auto;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  contain: strict;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mask {
+  mask-type: luminance;
+}
+
+.frame,
+.frameInner,
+.brackets,
+.echoInner,
+.echoOuter,
+.tick {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.frame {
+  stroke: rgba(201, 169, 110, 0.24);
+  stroke-width: 1;
+}
+
+.frameInner {
+  stroke: rgba(248, 245, 238, 0.08);
+  stroke-width: 1;
+}
+
+.brackets {
+  stroke: rgba(214, 182, 118, 0.62);
+  stroke-width: 1.25;
+}
+
+.tick {
+  stroke: rgba(214, 182, 118, 0.44);
+  stroke-width: 1;
+}
+
+.echoInner {
+  stroke: rgba(214, 182, 118, 0.56);
+  stroke-width: 1.1;
+}
+
+.echoOuter {
+  stroke: rgba(248, 245, 238, 0.16);
+  stroke-width: 1;
+}
+
+.statusLayer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(24px, 5vw, 48px);
+  text-align: center;
+  color: var(--ivory, #f8f5ee);
+  pointer-events: auto;
+}
+
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 360px;
+}
+
+.errorCopy {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(248, 245, 238, 0.84);
+}
+
+.retryBtn {
+  min-height: 44px;
+  padding: 0 26px;
+  border: 1px solid var(--champagne, #c9a96e);
+  border-radius: 2px;
+  color: var(--forest-deep, #07160f);
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  background: var(--champagne, #c9a96e);
+}
+
+.retryBtn:hover,
+.retryBtn:focus-visible {
+  background: var(--gold-bright, #d6b676);
+  border-color: var(--gold-bright, #d6b676);
+}
+
+:global(html.is-revealing),
+:global(html.is-revealing) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}

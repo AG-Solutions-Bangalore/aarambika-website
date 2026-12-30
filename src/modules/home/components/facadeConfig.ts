@@ -1,16 +1,9 @@
-/**
- * Saved 3D environment & camera configuration for the hero FacadeExperience.
- * Adjust values live using the floating `lil-gui` controller, click "Copy JSON Config"
- * (or "Save" to persist in localStorage), and paste any finalized preset right here.
- */
+/** Camera and environment settings for the 3D hero. */
 
 export type ToneMappingName = 'ACESFilmic' | 'Neutral' | 'Reinhard' | 'Linear'
 export type CameraMode = 'auto' | 'scroll' | 'orbit'
 
 export interface FacadeConfig {
-  // Persistence
-  autoSave: boolean
-
   mode: CameraMode
   overrideScroll: boolean
   scrollPreview: number
@@ -139,11 +132,9 @@ export interface FacadeConfig {
   modelScale: number
 }
 
-export const FACADE_STORAGE_KEY = 'aarambika:facade-config:v15'
+export const FACADE_STORAGE_KEY = 'aarambika:facade-config:v16'
 
 export const DEFAULT_FACADE_CONFIG: FacadeConfig = {
-  autoSave: true,
-
   mode: 'auto',
   overrideScroll: false,
   scrollPreview: 1,
@@ -152,11 +143,11 @@ export const DEFAULT_FACADE_CONFIG: FacadeConfig = {
   fovEnd: 47,
   fovMobile: 34,
   fovMobileEnd: 51,
-  camStartX: -12.5,
+  camStartX: 45,
   camStartY: 11.5,
   camStartZ: 21,
   camEndX: -12.57,
-  camEndY: 1.95,
+  camEndY: 2,
   camEndZ: 19.45,
   targetX: -1,
   targetY: 3.4,
@@ -164,7 +155,7 @@ export const DEFAULT_FACADE_CONFIG: FacadeConfig = {
   targetEndX: -2,
   targetEndY: 1.95,
   targetEndZ: 5.9,
-  autoDuration: 4,
+  autoDuration: 6,
   autoHold: 1.5,
   autoLoop: false,
   autoRotate: false,
@@ -176,12 +167,12 @@ export const DEFAULT_FACADE_CONFIG: FacadeConfig = {
   skyMieDirectionalG: 0.99,
   skyShowSunDisc: true,
   skySunGlow: 80,
-  skyMaxRadiance: 9.75,
-  cloudScale: 0.001,
-  cloudSpeed: 0.000012,
-  cloudCoverage: 0.48,
-  cloudDensity: 0.48,
-  cloudElevation: 0.05,
+  skyMaxRadiance: 16,
+  cloudScale: 0.00099,
+  cloudSpeed: 0.000068,
+  cloudCoverage: 0.76,
+  cloudDensity: 0.12,
+  cloudElevation: 0.83,
   flyCloudsVisible: true,
   flyCloudsOpacity: 1.25,
 
@@ -191,11 +182,11 @@ export const DEFAULT_FACADE_CONFIG: FacadeConfig = {
   skyHorizonColor: '#ffe6c7',
   skyGroundColor: '#c8a381',
   skyGlowColor: '#ffc072',
-  cloudLitColor: '#fff2df',
-  cloudShadowColor: '#8099c6',
-  fogEnabled: false,
+  cloudLitColor: '#fff5e5',
+  cloudShadowColor: '#b3cdff',
+  fogEnabled: true,
   fogColor: '#dfccb6',
-  fogNear: 17,
+  fogNear: 228,
   fogFar: 300,
   exposure: 0.92,
   toneMapping: 'ACESFilmic',
@@ -206,7 +197,7 @@ export const DEFAULT_FACADE_CONFIG: FacadeConfig = {
   bloomRadius: 0.46,
 
   sunColor: '#f7d169',
-  sunIntensity: 3.7,
+  sunIntensity: 7.85,
   sunStartX: 74,
   sunEndX: 72.5,
   sunStartY: 26.5,
@@ -236,7 +227,7 @@ export const DEFAULT_FACADE_CONFIG: FacadeConfig = {
   terrainVisible: true,
   grassColor: '#8f9c88',
   grassRoughness: 1,
-  grassRepeat: 68,
+  grassRepeat: 112,
   glbGrassBladesVisible: true,
   roadVisible: true,
   roadColor: '#4f5252',
@@ -271,21 +262,5 @@ export function loadFacadeConfig(): FacadeConfig {
     return { ...DEFAULT_FACADE_CONFIG, ...parsed }
   } catch {
     return { ...DEFAULT_FACADE_CONFIG }
-  }
-}
-
-export function saveFacadeConfig(cfg: FacadeConfig): void {
-  try {
-    localStorage.setItem(FACADE_STORAGE_KEY, JSON.stringify(cfg, null, 2))
-  } catch {
-    // Ignore storage quota errors in restricted browsing modes
-  }
-}
-
-export function clearFacadeConfig(): void {
-  try {
-    localStorage.removeItem(FACADE_STORAGE_KEY)
-  } catch {
-    // Ignore
   }
 }

@@ -1,0 +1,197 @@
+.section {
+  position: relative;
+  z-index: 2;
+  margin-top: calc(-1 * var(--hero-height));
+  height: 300dvh;
+  pointer-events: none;
+}
+
+.panel {
+  --radius: 36px;
+  position: sticky;
+  top: 0;
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  padding: var(--header-h) var(--gutter) 0;
+  background: var(--highlights-surface);
+  color: var(--forest);
+  overflow: clip;
+  pointer-events: auto;
+  clip-path: circle(var(--radius) at 50% 100%);
+}
+
+.content {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  row-gap: clamp(12px, 2.3dvh, 28px);
+}
+
+.layers {
+  display: grid;
+  overflow: clip;
+}
+
+.layers > * {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+
+.heading {
+  font-size: min(6vw, 9.4dvh, 100px);
+  line-height: 0.99;
+  color: var(--forest);
+  letter-spacing: -0.035em;
+}
+
+.lineMask,
+.descMask {
+  display: block;
+  overflow: clip;
+}
+
+.descInner {
+  display: block;
+}
+
+.lineInner {
+  display: inline-block;
+  padding: 0.06em 0.11em;
+}
+
+.lineInner em {
+  display: inline;
+}
+
+.imageInner[data-image-inner="0"] {
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 38%) var(--edge, -18%), black calc(var(--edge, -18%) + 18%));
+}
+
+.imageViewport {
+  position: relative;
+  width: min(44vw, 69dvh, 780px);
+  height: min(34dvh, 28vw, 460px);
+  overflow: hidden;
+  background: var(--ivory-2);
+}
+
+.imageLayer,
+.imageInner {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.imageInner > :is(img, svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.caption {
+  display: grid;
+  justify-items: center;
+  gap: clamp(7px, 1.35dvh, 16px);
+}
+
+.metaLine,
+.progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: clamp(10px, 0.76vw, 12px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--gold-ink);
+}
+
+.metaNote { color: var(--ink-soft); letter-spacing: 0.12em; }
+
+.metaDivider {
+  width: 32px;
+  height: 1px;
+  background: var(--champagne);
+}
+
+.description {
+  width: min(100%, 62ch);
+  margin: auto;
+  font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.65;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vw, 40px);
+}
+
+.actions :is(a, button) {
+  font-size: clamp(9px, 0.73vw, 11px);
+  letter-spacing: 0.14em;
+}
+
+.progress {
+  width: min(58vw, 330px);
+  font-variant-numeric: tabular-nums;
+}
+
+.rail {
+  flex: 1;
+  height: 1px;
+  background: var(--ivory-3);
+}
+
+.rail span {
+  display: block;
+  height: 100%;
+  background: var(--gold-ink);
+  transform-origin: left;
+}
+
+.staticSection {
+  padding: calc(var(--header-h) + 20px) var(--gutter);
+  background: var(--highlights-surface);
+}
+
+.staticSection article + article {
+  margin-top: 64px;
+}
+
+@media (orientation: portrait) {
+  .imageViewport {
+    width: min(100%, 68dvh);
+    height: min(37dvh, 68vw);
+  }
+  .heading { font-size: min(9.5vw, 6.3dvh); }
+  .description { font-size: 14px; }
+}
+
+@media (max-width: 620px), (max-height: 700px) {
+  .metaNote { display: none; }
+  .heading { font-size: min(9.4vw, 7dvh); }
+  .description { font-size: 13px; line-height: 1.5; }
+  .actions :is(a, button) { letter-spacing: 0.06em; }
+}
+
+@media (max-height: 700px) {
+  .content { row-gap: 1.7dvh; }
+  .imageViewport { height: 32dvh; }
+}
+
+@media (max-height: 510px) and (orientation: landscape) {
+  .content { grid-template-columns: 45% 51%; column-gap: 4%; }
+  .imageViewport { grid-area: 1 / 1 / 4 / 2; width: 100%; height: 68dvh; }
+  .heading { font-size: min(4.5vw, 8dvh); }
+  .progress { display: none; }
+  .actions { gap: 12px; }
+}

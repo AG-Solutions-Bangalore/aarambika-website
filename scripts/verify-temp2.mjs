@@ -1,0 +1,20 @@
+import { chromium } from 'playwright-core'
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+await page.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded' })
+await page.waitForFunction(() => !document.querySelector('[data-website-intro]'), null, { timeout: 30000 })
+await page.waitForTimeout(300)
+console.log('canvases', await page.evaluate(() => [...document.querySelectorAll('canvas')].map(c => ({ inHero: !!c.closest('[data-hero]'), cls: c.className, w: c.width, h: c.height, parent: c.parentElement?.parentElement?.className }))))
+const reduced = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+await reduced.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded' })
+await reduced.waitForFunction(() => !document.querySelector('[data-website-intro]'), null, { timeout: 30000 })
+await reduced.waitForTimeout(300)
+const rinfo = await reduced.evaluate(() => {
+  const section = document.querySelector('#entrances')
+  return { intro: !!document.querySelector('[data-website-intro]'), staticMode: section.hasAttribute('data-highlights-static'), height: section.offsetHeight, h2: section.querySelectorAll('h2').length, p: section.querySelectorAll('p').length, imgs: section.querySelectorAll('svg[data-picture], img').length, transitionDisplay: getComputedStyle(document.querySelector('[data-hero-transition]')).display, overflowX: document.documentElement.scrollWidth > innerWidth }
+})
+console.log('reduced', rinfo)
+await reduced.evaluate(() => document.querySelector('#entrances').scrollIntoView())
+await reduced.waitForTimeout(200)
+await reduced.screenshot({ path: 'C:/Users/ADITYA/AppData/Local/Temp/opencode/aarambika-shots/08-reduced.png' })
+await browser.close()

@@ -16,18 +16,56 @@ try {
     page.on('pageerror', error => errors.push(error.message))
     // Use the existing still fallback so this test also runs without a GPU.
     await page.route('**/aarambika-concept.glb', route => route.abort())
-    await page.goto('/')
+    // A section URL skips the loading gate so its error dialog cannot lock sticky scrolling.
+    await page.goto('/#entrances')
     await page.waitForSelector('[data-loading=false]')
+    await page.waitForLoadState('networkidle').catch(() => {})
     await page.evaluate(() => document.fonts.ready)
-    const heading = page.locator('#entrances h2')
-    await heading.evaluate(el => el.scrollIntoView({ block: 'center' }))
-    await heading.locator('[aria-hidden]').first().waitFor({ state: 'attached', timeout: 3000 })
-    await heading.locator('[aria-hidden]').first().waitFor({ state: 'detached' })
+    // Property Highlights: pinned story switches from entrance 01 to 02 and reverses.
+    const storyAt = async fraction => {
+      await page.evaluate(q => {
+        const section = document.querySelector('#entrances')
+        const top = section.getBoundingClientRect().top + scrollY
+        const panel = section.querySelector('[data-highlights-panel]')
+        window.scrollTo(0, top + (section.offsetHeight - panel.offsetHeight) * q)
+      }, fraction)
+      await page.waitForTimeout(200)
+      return page.evaluate(() => {
+        const section = document.querySelector('#entrances')
+        const clip = i => getComputedStyle(section.querySelector(`[data-image-layer="${i}"]`)).clipPath
+        const y = i => Math.round(new DOMMatrixReadOnly(getComputedStyle(section.querySelector(`[data-heading-layer="${i}"] [data-line]`)).transform).m42)
+        return { active: section.getAttribute('data-active'), clip0: clip(0), clip1: clip(1), y0: y(0), y1: y(1) }
+      })
+    }
+    const reveal = await storyAt(0.295)
+    assert.ok(reveal.y0 === 0 && reveal.clip1 !== 'inset(0%)', 'First heading should arrive inside the expanding circle')
+    const first = await storyAt(0.41)
+    assert.equal(first.active, '0', 'Highlight 01 should be active')
+    assert.equal(first.y0, 0, 'Highlight 01 heading should be in view')
+    assert.equal(first.clip0, 'none', 'Highlight 01 image should be visible')
+    assert.notEqual(first.clip1, 'inset(0%)', 'Highlight 02 image should still be masked')
+    const middle = await storyAt(0.653)
+    assert.ok(middle.y0 < -15 && middle.y1 > 10, 'Heading lines should move through their masks')
+    const halfWipe = await storyAt(0.715)
+    const rightInset = Number(halfWipe.clip1.split(' ')[1].replace('%', ''))
+    assert.ok(Math.abs(rightInset - 50) < 2, 'The incoming photograph should cover half the frame during the wipe')
+    const second = await storyAt(0.9)
+    assert.equal(second.active, '1', 'Highlight 02 should be active')
+    assert.equal(second.y1, 0, 'Highlight 02 heading should be in view')
+    assert.equal(second.clip1, 'inset(0%)', 'Highlight 02 image should be visible')
+    assert.ok(second.y0 < -15, 'Highlight 01 heading should have exited upward')
+    const back = await storyAt(0.41)
+    assert.equal(back.active, '0', 'Reverse scroll should restore highlight 01')
+    assert.equal(back.y0, 0, 'Reverse scroll should restore highlight 01 heading')
+    assert.notEqual(back.clip1, 'inset(0%)', 'Reverse scroll should mask highlight 02 image again')
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.waitForTimeout(200)
-    await heading.evaluate(el => el.scrollIntoView({ block: 'center' }))
-    await page.waitForTimeout(250)
-    assert.equal(await heading.locator('[aria-hidden]').count(), 0, 'Heading replayed')
+
+    // Let lazy media above the rail settle before measuring its travel distance.
+    await page.evaluate(() => document.querySelector('#celebrations').scrollIntoView({ block: 'start' }))
+    await page.waitForTimeout(500)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(150)
 
     for (const progress of [0, 0.35, 1, 0.5]) {
       await page.evaluate(fraction => {

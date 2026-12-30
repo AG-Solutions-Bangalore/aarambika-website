@@ -39,7 +39,7 @@ Run the following to regenerate the editable blend file and replace the site's m
 blender -b --factory-startup --python-exit-code 1 -P aarambika-concept-build.py
 ~~~
 
-Open /?studio to inspect the result. Saved studio settings in local storage override camera and lighting defaults.
+Open the homepage to inspect the result. Previously saved camera and lighting settings in local storage override the defaults.
 
 ## Photo and planting
 

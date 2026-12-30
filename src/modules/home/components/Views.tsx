@@ -66,8 +66,10 @@ export function Dialog({ className, label, close, children }: {className: string
 }
 
 export function PhotoLabel({ src }: {src: string}) {
-  const label = src.includes('provided-') || /ref-(well|path|sculpture|fountain)/.test(src)
-    ? 'Design reference' : src.includes('ref-') ? 'Architectural render' : 'Concept render'
+  const label = /^https?:|\/assets\/images\//i.test(src)
+    ? 'Aarambika venue'
+    : src.includes('provided-') || /ref-(well|path|sculpture|fountain)/.test(src)
+      ? 'Design reference' : src.includes('ref-') ? 'Architectural render' : 'Concept render'
   return <span data-photo-label className={sharedStyles.photoLabel}>{label}</span>
 }
 

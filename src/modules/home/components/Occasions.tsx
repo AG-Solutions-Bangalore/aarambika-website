@@ -1,9 +1,10 @@
 import clsx from 'clsx'
 import sharedStyles from './Shared.module.css'
 import styles from './Occasions.module.css'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
-import { EVENTS } from '../../../constant/site'
+import { buildEventOptions } from '../../../lib/siteContent'
+import { useSiteData } from '../../../context/SiteDataContext'
 import { PhotoLabel, Picture } from './Views'
 import { useGSAP, gsap } from '../../../lib/gsap'
 import { revealWords } from '../../../lib/sheryText'
@@ -17,6 +18,8 @@ export function Occasions({ open, full = false }: {open: OpenForm; full?: boolea
   const row = useRef<HTMLDivElement>(null)
   const [edges,setEdges] = useState({start:true,end:false})
   const { reducedMotion } = useMotionPrefs()
+  const { functions } = useSiteData()
+  const events = useMemo(() => buildEventOptions(functions), [functions])
   const touch = useRef({ x: 0, y: 0 })
   useGSAP(() => {
     if (full) return
@@ -116,7 +119,7 @@ export function Occasions({ open, full = false }: {open: OpenForm; full?: boolea
       images.forEach(image => image?.style.removeProperty('translate'))
       host.removeAttribute('data-track')
     }
-  }, { scope: section, dependencies: [full, reducedMotion], revertOnUpdate: true })
+  }, { scope: section, dependencies: [full, reducedMotion, events], revertOnUpdate: true })
 
   function move(distance: number, instant = false) {
     const el = row.current!
@@ -152,7 +155,7 @@ export function Occasions({ open, full = false }: {open: OpenForm; full?: boolea
           const dy = touch.current.y - event.changedTouches[0].clientY
           if (Math.abs(dx) > Math.max(36, Math.abs(dy))) step(dx > 0 ? 1 : -1)
         }}>
-        {EVENTS.map(event => <article key={event.id} onFocus={e => {
+        {events.map(event => <article key={event.id} onFocus={e => {
           if (full || !e.target.matches(':focus-visible')) return
           const card = e.currentTarget
           const el = row.current!

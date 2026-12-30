@@ -2,7 +2,6 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
-import { requests } from './server/requests'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -29,9 +28,5 @@ export default defineConfig({
       })
       return `import gsap, { Expo, Power2 } from 'gsap'\nconst lerp = (x, y, a) => x * (1 - a) + y * a\n${picked.join('\n')}`
     },
-  }, react(), tailwindcss(), babel({ presets: [reactCompilerPreset()] }), {
-    name: 'aarambika-requests',
-    configureServer(server) { server.middlewares.use(requests) },
-    configurePreviewServer(server) { server.middlewares.use(requests) },
-  }],
+  }, react(), tailwindcss(), babel({ presets: [reactCompilerPreset()] })],
 })

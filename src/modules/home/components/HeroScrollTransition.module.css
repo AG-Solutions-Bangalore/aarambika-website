@@ -1,0 +1,57 @@
+.cue,
+.inscription {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.cue {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 36px;
+  padding-top: 6px;
+  color: var(--forest);
+}
+
+.inscription {
+  width: calc(2 * var(--radius));
+  height: var(--radius);
+  color: var(--forest);
+  visibility: hidden;
+}
+
+.signature {
+  position: absolute;
+  left: 50%;
+  bottom: 42%;
+  translate: -50% 50%;
+  --champagne-soft: var(--gold-ink);
+}
+
+.signature::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 18px);
+  left: 50%;
+  height: calc(var(--radius) * 0.18);
+  width: 1px;
+  background: var(--champagne);
+}
+
+.arc {
+  width: 100%;
+  max-width: none;
+  height: var(--radius);
+  fill: var(--forest);
+  font: 500 22px var(--font-display);
+  letter-spacing: 0.23em;
+  text-transform: uppercase;
+}
+
+@media (orientation: portrait) {
+  .arc { font-size: 22px; letter-spacing: 0.1em; }
+  .signature { scale: 0.8; transform-origin: center; }
+}

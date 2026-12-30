@@ -8,6 +8,10 @@
   flex-direction: column;
 }
 
+.journey {
+  --hero-height: 170dvh;
+}
+
 .journey,
 .innerPage {
   position: relative;

@@ -39,15 +39,7 @@ export function useCinematics(root: RefObject<HTMLDivElement | null>) {
       const scrub = (trigger: Element, start = 'top bottom', end = 'bottom top') => ({ ...wide, trigger, start, end })
       const peak = (trigger: Element, start: string, end: string) => ({ trigger, start, end, scrub: true })
 
-      // ---------- 1. Entrances: the arch stays fixed in its frame; the copy
-      // drifts past it while the photo glides inside the arch mask ----------
-      const entrances = page.querySelector('#entrances')
-      if (entrances) {
-        const copy = one(entrances, '[data-entry-copy]')
-        if (copy) {
-          gsap.fromTo(copy, { y: lite ? 36 : 64 }, { y: lite ? -22 : -44, duration: 1, ease: 'none', scrollTrigger: scrub(entrances) })
-        }
-      }
+      // (#entrances — Property Highlights — owns its pinned story timeline in PropertyHighlights.tsx.)
 
       // ---------- 2. Facts: stat columns rotate up from the page ----------
       const facts = page.querySelector('#venue')
