@@ -315,8 +315,10 @@
 }
 [data-loading='false'] :is(.crestLotus, .arrivalLineFill) { animation-play-state: paused; }
 
-.heroStage[data-loading='false'] :is(.heroContent > *, .tourLink) {
-  animation: garden-arrive 1s 0.45s var(--ease) backwards;
+@media (prefers-reduced-motion: no-preference) {
+  .heroStage[data-loading='false']:not([data-intro-handled]) :is(.heroContent > *, .tourLink) {
+    animation: garden-arrive 1s 0.45s var(--ease) backwards;
+  }
 }
 
 @media (max-width: 820px), (max-height: 620px) {
@@ -340,7 +342,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gardenCurtain { display: none; }
-  .heroStage[data-loading='false'] :is(.heroContent > *, .tourLink) { animation: none; }
 }
 
 .heroScene {
@@ -557,5 +558,5 @@
 }
 
 .heroScene canvas {
-  transition: opacity 450ms ease-out;
+  display: block;
 }

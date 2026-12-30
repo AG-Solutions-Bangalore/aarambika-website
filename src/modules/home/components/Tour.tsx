@@ -5,13 +5,12 @@ import styles from './Tour.module.css'
 import { Facade } from './CinematicHome'
 import { animate } from 'animejs'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowDownRight, ArrowUpRight, Check, Plus, Sun, Moon, MapPin, Phone, Mail } from 'lucide-react'
 import { useSiteData } from '../../../context/SiteDataContext'
 import { DAY, ENTRANCES, FACADE, FACILITIES, FOUNTAIN, GATE, NIGHT, OVERVIEW, SITE_META } from '../../../constant/site'
+import type { IntroPhase } from '../../../lib/scroll'
 
-import { whenIdle } from './motion'
-import { GardenReveal } from './GardenReveal'
 import { Picture, PhotoLabel } from './Views'
 import type { OpenForm } from './RequestForm'
 
@@ -22,41 +21,39 @@ export function Actions({ open, areaId }: { open: OpenForm; areaId?: string }) {
   </div>
 }
 
-export function Hero() {
-  const { reducedMotion } = useMotionPrefs()
-  return <GardenStage key={String(reducedMotion)} reducedMotion={reducedMotion} />
+export interface HeroProps {
+  introActive?: boolean
+  suppressArrival?: boolean
+  revealed?: boolean
+  retryKey?: number
+  onSceneReady?: () => void
+  onPhase?: (phase: IntroPhase) => void
+  onProgress?: (fraction: number | null) => void
+  onError?: (message: string) => void
 }
 
-function GardenStage({ reducedMotion }: { reducedMotion: boolean }) {
+export function Hero(props: HeroProps = {}) {
+  const { reducedMotion } = useMotionPrefs()
+  return <GardenStage key={String(reducedMotion)} reducedMotion={reducedMotion} {...props} />
+}
+
+function GardenStage({
+  reducedMotion,
+  introActive = false,
+  suppressArrival = false,
+  revealed = true,
+  retryKey = 0,
+  onSceneReady,
+  onPhase,
+  onProgress,
+  onError,
+}: HeroProps & { reducedMotion: boolean }) {
   const wings = useRef<SVGGElement>(null)
   const tour = useRef<HTMLAnchorElement>(null)
-  const [scene, setScene] = useState<boolean | undefined>(reducedMotion ? false : undefined)
-  const [progress, setProgress] = useState<number | null>(null)
-  const isTop = !location.hash || location.hash === '#top'
-  const loading = scene === undefined && isTop
-  // Let the hero copy, poster frame and critical CSS paint before the 3D
-  // chunk and its models start competing for bandwidth and main thread.
-  const [armed, setArmed] = useState(() => reducedMotion || !isTop)
-
-  useEffect(() => {
-    if (armed) return
-    return whenIdle(() => setArmed(true), 900)
-  }, [armed])
-
-  useEffect(() => {
-    const root = document.documentElement
-    root.classList.toggle('is-revealing', loading)
-    if (loading) {
-      window.scrollTo({ top: 0, behavior: 'instant' })
-      // Safety valve: never lock navigation behind a stalled WebGL download.
-      const timer = window.setTimeout(() => setScene(false), 30000)
-      return () => {
-        window.clearTimeout(timer)
-        root.classList.remove('is-revealing')
-      }
-    }
-    return () => { root.classList.remove('is-revealing') }
-  }, [loading])
+  const [sceneFailed, setSceneFailed] = useState(false)
+  const handleReady = useCallback((ready: boolean) => {
+    if (!ready) setSceneFailed(true)
+  }, [])
 
   useEffect(() => {
     if (reducedMotion || !wings.current) return
@@ -72,9 +69,23 @@ function GardenStage({ reducedMotion }: { reducedMotion: boolean }) {
   }, [reducedMotion])
 
   return <section data-hero data-dark className={clsx(gardenRevealStyles.hero, sharedStyles.dark)} id="top">
-    <div data-hero-stage className={gardenRevealStyles.heroStage} data-loading={loading}>
-      <div className={clsx(gardenRevealStyles.heroScene, scene === false && gardenRevealStyles.gardenStill)}>
-        {armed && scene !== false && <Facade onReady={setScene} onProgress={setProgress} />}
+    <div
+      data-hero-stage
+      className={gardenRevealStyles.heroStage}
+      data-loading="false"
+      data-intro-active={introActive || undefined}
+      data-intro-handled={suppressArrival || undefined}
+    >
+      <div className={clsx(gardenRevealStyles.heroScene, sceneFailed && !suppressArrival && gardenRevealStyles.gardenStill)}>
+        <Facade
+          key={retryKey}
+          onReady={handleReady}
+          onSceneReady={onSceneReady}
+          onPhase={onPhase}
+          onProgress={onProgress}
+          onError={onError}
+          revealed={revealed}
+        />
       </div>
       <div data-hero-shade className={gardenRevealStyles.heroShade} />
       <div data-hero-content className={gardenRevealStyles.heroContent}>
@@ -82,7 +93,7 @@ function GardenStage({ reducedMotion }: { reducedMotion: boolean }) {
         <h1>Where nature<br /><em>celebrates with you.</em></h1>
         <p className={gardenRevealStyles.intro}>Convention hall &amp; rooftop garden</p>
       </div>
-      <a ref={tour} data-tour-link className={gardenRevealStyles.tourLink} href="#entrances" inert={loading}>
+      <a ref={tour} data-tour-link className={gardenRevealStyles.tourLink} href="#entrances" inert={introActive}>
         <svg viewBox="-32 -24 64 48" width="58" aria-hidden="true">
           <g ref={wings}>
             {[1, -1].map(side => <g key={side} transform={`scale(${side} 1)`}>
@@ -94,10 +105,6 @@ function GardenStage({ reducedMotion }: { reducedMotion: boolean }) {
         </svg>
         Explore the venue <ArrowDownRight size={18} />
       </a>
-      {!reducedMotion && <GardenReveal loading={loading} progress={progress} skip={() => {
-        setScene(false)
-        requestAnimationFrame(() => tour.current?.focus({ preventScroll: true }))
-      }} />}
 
     </div>
   </section>

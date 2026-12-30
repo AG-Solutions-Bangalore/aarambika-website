@@ -2,13 +2,15 @@ import clsx from 'clsx'
 import sharedStyles from './Shared.module.css'
 import styles from './LandingPage.module.css'
 import tourStyles from './Tour.module.css'
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUp, ArrowUpRight, Menu, X } from 'lucide-react'
 import { BrandMark } from '../../../components/BrandMark'
 import { FluidWordmark } from '../../../components/FluidWordmark'
+import { WebsiteIntro } from '../../../components/WebsiteIntro'
 import { NAV_LINKS, FACADE, HALL, ROOF, SITE_META } from '../../../constant/site'
 import { hallCover, resolveImageUrl, sortByOrder, type SitemapEntry } from '../../../lib/api'
 import { legacyHallMatcher } from '../../../lib/siteContent'
+import { shouldPlayIntro, type IntroPhase } from '../../../lib/scroll'
 import { useSiteData } from '../../../context/SiteDataContext'
 import { SplitText, gsap, useGSAP } from '../../../lib/gsap'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
@@ -157,7 +159,7 @@ function FlipText({ children }: { children: string }) {
   </span>
 }
 
-function Footer({ open, home }: { open: OpenForm; home: boolean }) {
+function Footer({ open, home, inert = false }: { open: OpenForm; home: boolean; inert?: boolean }) {
   const [year] = useState(() => new Date().getFullYear())
   const { company, sitemap } = useSiteData()
   const quickLinks = useMemo(() => sitemap.map(sitemapLink).filter((link): link is FooterLink => link !== null), [sitemap])
@@ -167,7 +169,7 @@ function Footer({ open, home }: { open: OpenForm; home: boolean }) {
   const address = company?.company_address?.trim() || ''
   const telHref = (value: string) => 'tel:' + value.replace(/[^\d+]/g, '')
 
-  return <footer data-dark className={sharedStyles.dark}>
+  return <footer data-dark className={sharedStyles.dark} inert={inert}>
     <div data-footer-panel className={styles.footerPanel}>
       <div data-wrap className={sharedStyles.wrap}>
         <div className={styles.footTop}>
@@ -213,6 +215,29 @@ function SitePage({ path }: { path: string }) {
   const [menu, setMenu] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(formAtPath)
   const [roof, setRoof] = useState(false)
+  const canPlayIntro = home && !selection && (!location.hash || location.hash === '#top')
+  const [introHandled] = useState(() => shouldPlayIntro(canPlayIntro))
+  const [introActive, setIntroActive] = useState(introHandled)
+  const [introPhase, setIntroPhase] = useState<IntroPhase>(() => (introHandled ? 'LOADING' : 'COMPLETE'))
+  const [isSceneReady, setIsSceneReady] = useState(false)
+  const [loadProgress, setLoadProgress] = useState<number | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [retryKey, setRetryKey] = useState(0)
+
+  const handleSceneReady = useCallback(() => {
+    setIsSceneReady(true)
+  }, [])
+  const handleSceneError = useCallback((message: string) => {
+    setIsSceneReady(false)
+    setLoadError(message)
+  }, [])
+  const handleRetry = useCallback(() => {
+    setLoadError(null)
+    setLoadProgress(null)
+    setIsSceneReady(false)
+    setIntroPhase('LOADING')
+    setRetryKey(k => k + 1)
+  }, [])
   const { refresh } = useJourney(root, setRoof)
   const headerToggle = useRef<HTMLButtonElement>(null)
   const open: OpenForm = options => {
@@ -290,7 +315,7 @@ function SitePage({ path }: { path: string }) {
     <span className="mousefollower" aria-hidden="true" />
     {home && notice && <div data-notice className={sharedStyles.notice}>{SITE_META.announcement}
       <button onClick={() => open({ kind: 'enquire', message: SITE_META.announcementPrefill })}>Request a visit <ArrowUpRight /></button></div>}
-    <header className={menu ? styles.menuActive : ''}>
+    <header className={menu ? styles.menuActive : ''} inert={introActive}>
       <a href="/#top" aria-label="Aarambika home"><BrandMark /></a>
       <nav data-lenis-prevent={menu || undefined} id="nav" aria-label="Main navigation">
         {NAV_LINKS.map(item => <a key={item.href} href={'/' + item.href}><FlipText>{item.label}</FlipText></a>)}
@@ -304,9 +329,18 @@ function SitePage({ path }: { path: string }) {
       </div>
       <button ref={headerToggle} className={styles.burger} aria-controls="nav" aria-expanded={menu} aria-label={menu ? 'Close menu' : 'Open menu'} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
     </header>
-    <main id="main" inert={menu}>
+    <main id="main" inert={menu || introActive}>
       {home ? <>
-        <Hero />
+        <Hero
+          introActive={introActive}
+          suppressArrival={introHandled}
+          revealed={introPhase === 'COMPLETE'}
+          retryKey={retryKey}
+          onSceneReady={handleSceneReady}
+          onPhase={setIntroPhase}
+          onProgress={setLoadProgress}
+          onError={handleSceneError}
+        />
         <Entrances open={open} />
         <Facts />
         <Spaces roof={roof} setRoof={setRoof} open={open} refresh={refresh} />
@@ -322,7 +356,17 @@ function SitePage({ path }: { path: string }) {
         <div data-wrap className={clsx(sharedStyles.wrap, tourStyles.innerActions, tourStyles.invitation)}><Actions open={open} areaId={detail && 'areaId' in detail ? detail.areaId : undefined} /></div>
       </>}
     </main>
-    <Footer home={home} open={open} />
+    <Footer home={home} open={open} inert={introActive} />
+    <WebsiteIntro
+      isSceneReady={isSceneReady}
+      phase={introPhase}
+      progress={loadProgress}
+      error={loadError}
+      onRetry={handleRetry}
+      enabled={canPlayIntro}
+      onPhaseChange={setIntroPhase}
+      onActiveChange={setIntroActive}
+    />
     {selection && <Suspense fallback={null}><RequestForm selection={selection} close={close} source={path} /></Suspense>}
   </div>
 }

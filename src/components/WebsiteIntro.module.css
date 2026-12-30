@@ -1,0 +1,191 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: auto;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  contain: strict;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mask {
+  mask-type: luminance;
+}
+
+.frame,
+.frameInner,
+.brackets,
+.echoInner,
+.echoOuter,
+.tick {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.frame {
+  stroke: rgba(201, 169, 110, 0.24);
+  stroke-width: 1;
+}
+
+.frameInner {
+  stroke: rgba(248, 245, 238, 0.08);
+  stroke-width: 1;
+}
+
+.brackets {
+  stroke: rgba(214, 182, 118, 0.62);
+  stroke-width: 1.25;
+}
+
+.tick {
+  stroke: rgba(214, 182, 118, 0.44);
+  stroke-width: 1;
+}
+
+.echoInner {
+  stroke: rgba(214, 182, 118, 0.56);
+  stroke-width: 1.1;
+}
+
+.echoOuter {
+  stroke: rgba(248, 245, 238, 0.16);
+  stroke-width: 1;
+}
+
+.statusLayer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(24px, 5vw, 48px);
+  text-align: center;
+  color: var(--ivory, #f8f5ee);
+  pointer-events: auto;
+}
+
+.crest {
+  width: clamp(58px, 7.5svh, 76px);
+  height: auto;
+  margin-bottom: clamp(16px, 2.4svh, 24px);
+}
+
+.brandName {
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(2.35rem, 5.2vw, 3.85rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: var(--ivory, #f8f5ee);
+}
+
+.brandPlace {
+  margin-top: 10px;
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(230, 211, 174, 0.76);
+}
+
+.progressWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(220px, 66vw);
+  margin-top: clamp(24px, 3.8svh, 36px);
+}
+
+.progressRail {
+  position: relative;
+  width: 100%;
+  height: 1px;
+  background: rgba(248, 245, 238, 0.16);
+  overflow: hidden;
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0;
+  background: var(--champagne, #c9a96e);
+  transform-origin: left center;
+}
+
+.statusMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(248, 245, 238, 0.64);
+}
+
+.statusMetaCentered {
+  justify-content: center;
+}
+
+.statusPct {
+  font-variant-numeric: tabular-nums;
+  color: var(--champagne-soft, #e6d3ae);
+}
+
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 360px;
+  margin-top: 22px;
+}
+
+.errorCopy {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(248, 245, 238, 0.84);
+}
+
+.retryBtn {
+  min-height: 44px;
+  padding: 0 26px;
+  border: 1px solid var(--champagne, #c9a96e);
+  border-radius: 2px;
+  color: var(--forest-deep, #07160f);
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  background: var(--champagne, #c9a96e);
+}
+
+.retryBtn:hover,
+.retryBtn:focus-visible {
+  background: var(--gold-bright, #d6b676);
+  border-color: var(--gold-bright, #d6b676);
+}
+
+:global(html.is-revealing),
+:global(html.is-revealing) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}

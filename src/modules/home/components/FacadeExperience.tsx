@@ -64,11 +64,17 @@ const WIND_KIND_BY_MATERIAL: Record<string, WindKind> = {
   'Palm light': 'tree',
 }
 
-export function FacadeExperience({ onReady, onProgress }: SceneProps) {
+export function FacadeExperience({ onReady, onSceneReady, onPhase, onProgress, onError, revealed = true }: SceneProps) {
   const host = useRef<HTMLDivElement>(null)
   const section = useRef<HTMLElement>(null)
   const toggleStudio = useRef<((open: boolean) => void) | null>(null)
+  const onReadyRef = useRef(onReady)
+  const onSceneReadyRef = useRef(onSceneReady)
+  const onPhaseRef = useRef(onPhase)
   const onProgressRef = useRef(onProgress)
+  const onErrorRef = useRef(onError)
+  const revealedRef = useRef(revealed)
+  const startAutoRef = useRef<(() => void) | null>(null)
   const [failed, setFailed] = useState(false)
   const [panelOpen, setPanelOpen] = useState(
     () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('studio'),
@@ -82,10 +88,19 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
   }
 
   useEffect(() => {
+    onReadyRef.current = onReady
+    onSceneReadyRef.current = onSceneReady
+    onPhaseRef.current = onPhase
     onProgressRef.current = onProgress
-  }, [onProgress])
+    onErrorRef.current = onError
+  }, [onReady, onSceneReady, onPhase, onProgress, onError])
 
-  useEffect(() => { if (failed) onReady?.(false) }, [failed, onReady])
+  useEffect(() => {
+    revealedRef.current = revealed
+    if (revealed) startAutoRef.current?.()
+  }, [revealed])
+
+  useEffect(() => { if (failed) onReadyRef.current?.(false) }, [failed])
 
   useEffect(() => {
     const el = host.current
@@ -93,13 +108,21 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
     if (!el || !root) return
 
     let disposed = false
+    let failedScene = false
     let raf = 0
     let renderer: THREE.WebGLRenderer
+    const failScene = (message: string, err?: unknown) => {
+      if (disposed || failedScene) return
+      failedScene = true
+      if (err !== undefined) console.error(message, err)
+      onErrorRef.current?.(message)
+      setFailed(true)
+    }
     try {
       renderer = new THREE.WebGLRenderer({ antialias: false })
-    } catch {
+    } catch (err) {
       queueMicrotask(() => {
-        if (!disposed) setFailed(true)
+        failScene('Unable to initialize WebGL rendering for the 3D scene.', err)
       })
       return
     }
@@ -157,23 +180,38 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
       m.color.set(m.name === 'Gable warm glazing' ? '#b4977e' : '#835433')
       m.needsUpdate = true
     }
-    // Start the camera only after all first-frame dependencies have settled.
+    // Explicit scene-readiness pipeline: assets -> compileAsync -> valid rendered frame -> FIRST_FRAME_RENDERED.
     let assetsReady = false
+    let hdrLoaded = false
+    let initStarted = false
+    let sceneReady = false
+    let triggerInit: (() => void) | null = null
+    onPhaseRef.current?.('LOADING')
     const manager = new THREE.LoadingManager(() => {
       assetsReady = true
-      if (!disposed && !presented) {
+      if (!disposed && !failedScene) {
         stage.parentElement?.style.setProperty('--download', '0.96')
         onProgressRef.current?.(0.96)
+        triggerInit?.()
       }
     })
-    new HDRLoader(manager).load('/models/spruit_sunrise_1k.hdr', texture => {
-      if (disposed) return texture.dispose()
-      texture.mapping = THREE.EquirectangularReflectionMapping
-      scene.environment = texture
-      scene.environmentIntensity = cfg.envIntensity
-      scene.environmentRotation.y = 1.7
-      glazing.forEach(reflectGarden)
-    })
+    new HDRLoader(manager).load(
+      '/models/spruit_sunrise_1k.hdr',
+      texture => {
+        if (disposed) return texture.dispose()
+        hdrLoaded = true
+        texture.mapping = THREE.EquirectangularReflectionMapping
+        scene.environment = texture
+        scene.environmentIntensity = cfg.envIntensity
+        scene.environmentRotation.y = 1.7
+        glazing.forEach(reflectGarden)
+        triggerInit?.()
+      },
+      undefined,
+      err => {
+        failScene('Unable to load lighting environment assets. Please retry.', err)
+      },
+    )
     const sky = new THREE.Color(cfg.dawnColor)
     const dawn = new THREE.Color(cfg.dawnColor)
     const dusk = new THREE.Color(cfg.duskColor)
@@ -646,12 +684,13 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
           })
           swing = porchLanterns(model)
           autoStart = performance.now()
+          triggerInit?.()
         }
       },
       event => {
-        if (disposed) return
+        if (disposed || failedScene) return
         if (event.total > 0) {
-          // Reserve 90–100% for the companion HDR texture and first frame compile.
+          // Reserve 90–100% for the companion HDR texture and shader compilation.
           const p = Math.min(0.9, Math.max(0, (event.loaded / event.total) * 0.9))
           stage.parentElement?.style.setProperty('--download', String(p))
           const pct = Math.round(p * 100)
@@ -665,8 +704,7 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
       },
       (err) => {
         if (disposed || (err instanceof DOMException && err.name === 'AbortError')) return
-        console.error('Failed to load pavilion model:', err)
-        setFailed(true)
+        failScene('Unable to load the 3D venue model. Please check your connection and retry.', err)
       },
     )
 
@@ -971,30 +1009,10 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
     let lastShadowRefresh = -1e9
     let perfWindowStart = 0
     let perfCount = 0
+    let autoArmed = false
     const perfSamples = new Float32Array(30)
-    const draw = (now: number) => {
-      raf = requestAnimationFrame(draw)
 
-      if (!model || !assetsReady) return
-      const r = (hero ?? root).getBoundingClientRect()
-      if (r.bottom <= 0 || r.top >= innerHeight || document.querySelector('dialog[open]')) {
-        previous = now
-        return
-      }
-      const travel = hero && !reduced ? THREE.MathUtils.clamp(-r.top / Math.max(1, r.height - el.clientHeight), 0, 1) : 0
-      const elapsed = (now - previous) / 1000
-      const delta = Math.min(.05, elapsed)
-      previous = now
-      if (!reduced) damp2(gaze, pointer, .35, delta)
-      let p = 0
-      if (cfg.mode === 'scroll') {
-        p = cfg.overrideScroll ? cfg.scrollPreview : reduced ? 0.35 : travel
-      } else if (cfg.mode === 'auto') {
-        if (reduced) p = 1
-        else if (cfg.overrideScroll) p = cfg.scrollPreview
-        else p = presented ? autoProgress(now) : 0
-      }
-
+    const applyScenePose = (p: number, travel: number) => {
       if (cfg.mode === 'orbit') {
         if (applyViewOffset(0)) camera.updateProjectionMatrix()
         controls.update()
@@ -1052,6 +1070,108 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
         fc.mat.opacity = fc.baseOpacity * cfg.flyCloudsOpacity * nearFade * altitudeFade
         fc.mesh.visible = fc.mat.opacity > 0.008
       }
+      gardenEnv?.cull(camera, sun, fill)
+    }
+
+    startAutoRef.current = () => {
+      if (autoArmed || !sceneReady) return
+      autoArmed = true
+      autoStart = performance.now()
+    }
+
+    const warmupAndPresent = async () => {
+      if (disposed || failedScene || initStarted || !model || !assetsReady || !hdrLoaded) return
+      initStarted = true
+      onPhaseRef.current?.('ASSETS_READY')
+      onPhaseRef.current?.('SCENE_INITIALIZING')
+      stage.parentElement?.style.setProperty('--download', '0.98')
+      onProgressRef.current?.(0.98)
+
+      applyScenePose(reduced ? 1 : 0, 0)
+      sun.shadow.autoUpdate = false
+      sun.shadow.needsUpdate = true
+      fill.shadow.needsUpdate = true
+      if (!reduced) swing?.(0, 0, 0)
+      scene.updateMatrixWorld(true)
+
+      try {
+        if (typeof renderer.compileAsync === 'function') {
+          await renderer.compileAsync(scene, camera)
+        } else {
+          renderer.compile(scene, camera)
+        }
+      } catch (err) {
+        if (disposed || failedScene) return
+        failScene('Unable to compile shaders for the 3D scene. Please retry.', err)
+        return
+      }
+      if (disposed || failedScene) return
+
+      const gl = renderer.getContext()
+      if (gl.isContextLost()) {
+        failScene('WebGL context was lost while preparing the 3D scene. Please retry.')
+        return
+      }
+
+      if (composer) composer.render(0)
+      else renderer.render(scene, camera)
+      gl.flush()
+
+      if (gl.isContextLost()) {
+        failScene('WebGL context was lost while rendering the opening frame. Please retry.')
+        return
+      }
+
+      // Wait one animation frame after the first full render so the canvas buffer is committed before unveiling.
+      await new Promise<void>(resolve => {
+        raf = requestAnimationFrame(() => resolve())
+      })
+      if (disposed || failedScene) return
+
+      presented = true
+      sceneReady = true
+      const introMs = cfg.mode === 'auto' && !reduced ? (cfg.autoDuration + cfg.autoHold) * 1000 + 500 : 1500
+      perfWindowStart = performance.now() + introMs
+      stage.parentElement?.style.setProperty('--download', '1')
+      onProgressRef.current?.(1)
+      renderer.domElement.style.opacity = '1'
+      if (revealedRef.current) startAutoRef.current?.()
+      onPhaseRef.current?.('FIRST_FRAME_RENDERED')
+      onSceneReadyRef.current?.()
+      onReadyRef.current?.(true)
+      previous = performance.now()
+      raf = requestAnimationFrame(draw)
+    }
+
+    triggerInit = () => {
+      void warmupAndPresent()
+    }
+    triggerInit()
+
+    const draw = (now: number) => {
+      raf = requestAnimationFrame(draw)
+
+      if (!sceneReady || !model || failedScene) return
+      const r = (hero ?? root).getBoundingClientRect()
+      if (r.bottom <= 0 || r.top >= innerHeight || document.querySelector('dialog[open]')) {
+        previous = now
+        return
+      }
+      const travel = hero && !reduced ? THREE.MathUtils.clamp(-r.top / Math.max(1, r.height - el.clientHeight), 0, 1) : 0
+      const elapsed = (now - previous) / 1000
+      const delta = Math.min(.05, elapsed)
+      previous = now
+      if (!reduced) damp2(gaze, pointer, .35, delta)
+      let p = 0
+      if (cfg.mode === 'scroll') {
+        p = cfg.overrideScroll ? cfg.scrollPreview : reduced ? 0.35 : travel
+      } else if (cfg.mode === 'auto') {
+        if (reduced) p = 1
+        else if (cfg.overrideScroll) p = cfg.scrollPreview
+        else p = autoArmed ? autoProgress(now) : 0
+      }
+
+      applyScenePose(p, travel)
       if (!reduced) {
         if (cfg.windEnabled) {
           windTime.value += delta * cfg.windSpeed
@@ -1070,7 +1190,6 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
       }
       lastSun = p
       if (!reduced) swing?.(delta, windTime.value, gaze.x)
-      gardenEnv?.cull(camera, sun, fill)
       if (composer) composer.render(delta)
       else renderer.render(scene, camera)
       // Adaptive resolution: once the intro has settled, step the pixel ratio down
@@ -1088,21 +1207,10 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
           perfCount = 0
         }
       }
-      if (!presented) {
-        presented = true
-        const introMs = cfg.mode === 'auto' && !reduced ? (cfg.autoDuration + cfg.autoHold) * 1000 + 500 : 1500
-        perfWindowStart = now + introMs
-        stage.parentElement?.style.setProperty('--download', '1')
-        onProgressRef.current?.(1)
-        renderer.domElement.style.opacity = '1'
-        // Start sky dive right as the sanctuary doors part so users never miss the descent.
-        autoStart = performance.now() + 350
-        onReady?.(true)
-      }
     }
     // Stop the frame loop completely when the hero leaves the viewport.
     const visibility = new IntersectionObserver(([entry]) => {
-      if (disposed) return
+      if (disposed || !sceneReady) return
       cancelAnimationFrame(raf)
       if (entry.isIntersecting) {
         previous = performance.now()
@@ -1122,6 +1230,8 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
 
     return () => {
       disposed = true
+      startAutoRef.current = null
+      triggerInit = null
       cancelAnimationFrame(raf)
       window.clearTimeout(saveToastTimer)
       window.removeEventListener('keydown', onKey)
@@ -1158,12 +1268,12 @@ export function FacadeExperience({ onReady, onProgress }: SceneProps) {
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [onReady])
+  }, [])
 
   // Toggle panel visibility cleanly whenever panelOpen changes
   useEffect(() => {
     toggleStudio.current?.(panelOpen)
-  }, [panelOpen, onReady])
+  }, [panelOpen])
 
   return (
     <section
