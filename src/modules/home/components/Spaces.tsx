@@ -154,7 +154,7 @@ export function Spaces({ roof, setRoof, open, refresh }: {
           <Picture key={current.src} src={current.src} alt={current.title} />
         </div>
       </div>
-      <div data-wrap data-room-content className={clsx(sharedStyles.wrap, styles.roomContent)}>
+      <div data-wrap data-room-content className={styles.roomContent}>
         <div data-sequence className={tourStyles.choices} role="group" aria-label="Choose a space">{views.map((view, i) =>
           <button key={view.area + view.label} aria-pressed={activeIndex === i} onClick={() => select(i === 1)}>{view.label}</button>)}</div>
         <div aria-live="polite"><h2 key={current.title + activeIndex}>{current.title}</h2>
