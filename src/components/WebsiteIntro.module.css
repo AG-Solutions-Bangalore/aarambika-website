@@ -76,85 +76,12 @@
   pointer-events: auto;
 }
 
-.crest {
-  width: clamp(58px, 7.5svh, 76px);
-  height: auto;
-  margin-bottom: clamp(16px, 2.4svh, 24px);
-}
-
-.brandName {
-  font-family: var(--font-display, Georgia, serif);
-  font-size: clamp(2.35rem, 5.2vw, 3.85rem);
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0.03em;
-  color: var(--ivory, #f8f5ee);
-}
-
-.brandPlace {
-  margin-top: 10px;
-  font-family: var(--font-ui, system-ui, sans-serif);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: rgba(230, 211, 174, 0.76);
-}
-
-.progressWrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: min(220px, 66vw);
-  margin-top: clamp(24px, 3.8svh, 36px);
-}
-
-.progressRail {
-  position: relative;
-  width: 100%;
-  height: 1px;
-  background: rgba(248, 245, 238, 0.16);
-  overflow: hidden;
-}
-
-.progressFill {
-  position: absolute;
-  inset: 0;
-  background: var(--champagne, #c9a96e);
-  transform-origin: left center;
-}
-
-.statusMeta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  gap: 12px;
-  font-family: var(--font-ui, system-ui, sans-serif);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(248, 245, 238, 0.64);
-}
-
-.statusMetaCentered {
-  justify-content: center;
-}
-
-.statusPct {
-  font-variant-numeric: tabular-nums;
-  color: var(--champagne-soft, #e6d3ae);
-}
-
 .errorBox {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
   max-width: 360px;
-  margin-top: 22px;
 }
 
 .errorCopy {

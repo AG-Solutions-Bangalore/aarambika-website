@@ -222,16 +222,9 @@ function buildFrameGeometry(width: number, height: number): FrameGeometry {
   }
 }
 
-function phaseLabel(phase: IntroPhase): string {
-  if (phase === 'ASSETS_READY') return 'Preparing sanctuary'
-  if (phase === 'SCENE_INITIALIZING') return 'Compiling lighting'
-  return 'Loading 3D courtyard'
-}
-
 export function WebsiteIntro({
   isSceneReady,
   phase = 'LOADING',
-  progress = null,
   error = null,
   onRetry,
   enabled = true,
@@ -513,10 +506,6 @@ export function WebsiteIntro({
   const { width, height } = initialSize
   const bleed = 6
   const initialFrame = buildFrameGeometry(width, height)
-  const pct =
-    progress !== null && Number.isFinite(progress)
-      ? Math.round(clamp(progress, 0, 1) * 100)
-      : null
 
   return (
     <div
@@ -603,56 +592,16 @@ export function WebsiteIntro({
         <path ref={echoInnerRef} className={styles.echoInner} d="" />
       </svg>
 
-      {!revealing && (
-        <div className={styles.statusLayer} role={error ? 'alert' : 'status'} aria-live="polite">
-          <svg className={styles.crest} viewBox="0 0 80 90" fill="none" aria-hidden="true">
-            <path d="M10 32 L40 8 L70 32" stroke="#C9A96E" strokeWidth="0.9" opacity="0.8" />
-            <path
-              d="M19 78 V44 C19 32.4 28.4 23 40 23 C51.6 23 61 32.4 61 44 V78"
-              stroke="#F8F5EE"
-              strokeWidth="1.05"
-            />
-            <path
-              d="M27.5 78 V46.5 C27.5 39.6 33.1 34 40 34 C46.9 34 52.5 39.6 52.5 46.5 V78"
-              stroke="#C9A96E"
-              strokeWidth="0.9"
-            />
-            <path
-              d="M40 48 C36.8 54.6 36.8 61.4 40 67.2 C43.2 61.4 43.2 54.6 40 48 Z"
-              fill="#C9A96E"
-              fillOpacity="0.16"
-              stroke="#E6D3AE"
-              strokeWidth="0.95"
-            />
-            <line x1="8" y1="78" x2="72" y2="78" stroke="#C9A96E" strokeWidth="0.9" />
-          </svg>
-
-          <span className={styles.brandName}>Aarambika</span>
-          <span className={styles.brandPlace}>Bengaluru, Karnataka</span>
-
-          {error ? (
-            <div className={styles.errorBox}>
-              <p className={styles.errorCopy}>{error}</p>
-              {onRetry && (
-                <button type="button" className={styles.retryBtn} onClick={onRetry}>
-                  Retry 3D scene
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className={styles.progressWrap}>
-              <div className={styles.progressRail} aria-hidden="true">
-                <span
-                  className={styles.progressFill}
-                  style={{ transform: `scaleX(${pct !== null ? pct / 100 : 0})` }}
-                />
-              </div>
-              <div className={`${styles.statusMeta} ${pct === null ? styles.statusMetaCentered : ''}`}>
-                <span>{phaseLabel(phase)}</span>
-                {pct !== null && <span className={styles.statusPct}>{pct}%</span>}
-              </div>
-            </div>
-          )}
+      {!revealing && error && (
+        <div className={styles.statusLayer} role="alert" aria-live="assertive">
+          <div className={styles.errorBox}>
+            <p className={styles.errorCopy}>{error}</p>
+            {onRetry && (
+              <button type="button" className={styles.retryBtn} onClick={onRetry}>
+                Retry 3D scene
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
