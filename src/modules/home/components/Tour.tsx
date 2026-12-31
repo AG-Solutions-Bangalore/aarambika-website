@@ -172,30 +172,7 @@ export function Amenities({ full = false }: { full?: boolean }) {
   </section>
 }
 
-export function Location({ open, full = false }: { open: OpenForm; full?: boolean }) {
-  const Heading = full ? 'h1' : 'h2'
-  const { company } = useSiteData()
-  const phone = company?.company_mobile_no || company?.company_landline_no || ''
-  const phoneHref = phone.replace(/[^\d+]/g, '')
-  const email = company?.company_email || ''
-  return <section data-dark className={clsx(styles.location, sharedStyles.split, sharedStyles.dark)} id="location">
-    <div className={styles.locationText} data-location-text>
-      <Heading>Find us in{' '}<br /><em>Bengaluru.</em></Heading>
-      <p>Choose an entrance and our team will share directions for your visit.</p>
-      {(company?.company_address || phone || email) && <address className={styles.locationContact}>
-        {company?.company_address && <span><MapPin size={15} aria-hidden="true" />{company.company_address}</span>}
-        {phone && <a href={'tel:' + phoneHref}><Phone size={15} aria-hidden="true" />{phone}{company?.company_landline_no && company.company_landline_no !== phone ? ' / ' + company.company_landline_no : ''}</a>}
-        {email && <a href={'mailto:' + email}><Mail size={15} aria-hidden="true" />{email}</a>}
-      </address>}
-      <div data-sequence>{ENTRANCES.map(entry => <button className={styles.approach} key={entry.id} onClick={() => open({ kind: 'enquire', message: entry.prefill })}>
-        <span>{entry.label}</span><span>Ask for directions <ArrowUpRight /></span>
-      </button>)}
-      </div>
-      <button data-btn className={sharedStyles.btn} onClick={() => open({ kind: 'enquire', message: SITE_META.announcementPrefill })}>Request a visit <ArrowUpRight /></button>
-    </div>
-    <figure data-location-figure><div data-frame data-drift className={sharedStyles.frame}><Picture src={GATE} alt="The timber gate at sunset" /></div><PhotoLabel src={GATE} /></figure>
-  </section>
-}
+
 
 export function Invitation({ open }: { open: OpenForm }) {
   return <section data-dark className={clsx(styles.invitation, sharedStyles.dark)} id="invitation">

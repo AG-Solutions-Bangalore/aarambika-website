@@ -15,7 +15,7 @@ import { useSiteData } from '../../../context/SiteDataContext'
 import { SplitText, ScrollTrigger, gsap, useGSAP } from '../../../lib/gsap'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 import { getLenis } from '../../../hooks/useSmoothScroll'
-import { Actions, Amenities, Dining, Facts, Gardens, Hero, Invitation, Location } from './Tour'
+import { Actions, Amenities, Dining, Facts, Gardens, Hero, Invitation } from './Tour'
 import { PropertyHighlights } from './PropertyHighlights'
 import { Gallery, PhotoLabel, Picture } from './Views'
 import { Occasions } from './Occasions'
@@ -142,7 +142,6 @@ function Details({ path, open }: { path: string; open: OpenForm }) {
   if (path === '/spaces/roof-garden') return <SpaceDetail areaId="rooftop-garden" fallback={pages['/spaces/roof-garden']} />
   if (path === '/amenities') return <Amenities full />
   if (path === '/gallery') return <Gallery full />
-  if (path === '/contact') return <Location full open={open} />
   if (path === '/celebrations') return <Occasions full open={open} />
   if (path === '/dining') return <Dining full open={open} />
   const page = pages[path as keyof typeof pages]
@@ -374,7 +373,7 @@ function SitePage({ path }: { path: string }) {
         <Dining open={open} />
         <Amenities />
         <Gallery />
-        <Location open={open} />
+
         <Invitation open={open} />
       </> : <>
         <Details path={path} open={open} />
