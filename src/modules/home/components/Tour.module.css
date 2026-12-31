@@ -166,7 +166,7 @@
 
 .diningScene figure::after {
   content: '';
-  background: linear-gradient(90deg, rgba(7, 22, 15, 0.88), rgba(7, 22, 15, 0.68) 32%, transparent 76%);
+  background: linear-gradient(90deg, rgba(7, 22, 15, 0.88), rgba(7, 22, 15, 0.68) max(32%, 440px), transparent 85%);
   pointer-events: none;
 }
 
@@ -449,7 +449,7 @@
   }
 
   .diningScene figure::after {
-    background: linear-gradient(0deg, rgba(7, 22, 15, 0.96), rgba(7, 22, 15, 0.76) 36%, transparent 78%);
+    background: linear-gradient(0deg, rgba(7, 22, 15, 0.96), rgba(7, 22, 15, 0.76) max(36%, 300px), transparent 85%);
   }
 
   .locationText h2 br {

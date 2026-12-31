@@ -211,6 +211,10 @@ export default function LandingPage() {
 
 function SitePage({ path }: { path: string }) {
   const home = path === '/'
+  const { loading } = useSiteData()
+  const [initialHash] = useState(() => location.hash)
+  // The events list above Dining changes the scroll distance when its data arrives.
+  const waitingForEvents = initialHash === '#dining' && loading
   const root = useRef<HTMLDivElement>(null)
   const [menu, setMenu] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(formAtPath)
@@ -292,7 +296,7 @@ function SitePage({ path }: { path: string }) {
       setMenu(false)
       const isTop = hash === '#top'
       if (hash === '#spaces') setRoof(false)
-      let offset = isTop ? 0 : -headerHeight()
+      let offset = isTop || hash === '#dining' ? 0 : -headerHeight()
       if (hash === '#entrances') {
         const panel = target.querySelector<HTMLElement>('[data-highlights-panel]')
         offset = panel ? (target.offsetHeight - panel.offsetHeight) * 0.41 : 0
@@ -319,13 +323,12 @@ function SitePage({ path }: { path: string }) {
       navigate(link.hash, true)
     }
     let live = true
-    const initial = location.hash
-    if (initial && !formAtPath()) document.fonts.ready.then(() => {
-      if (live && location.hash === initial) { getLenis()?.resize(); navigate(initial) }
+    if (initialHash && !waitingForEvents && !formAtPath()) document.fonts.ready.then(() => {
+      if (live && location.hash === initialHash) { getLenis()?.resize(); navigate(initialHash) }
     })
     document.addEventListener('click', click)
     return () => { live = false; document.removeEventListener('click', click) }
-  }, [home])
+  }, [home, initialHash, waitingForEvents])
 
   const detail = pages[path as keyof typeof pages]
   const [now] = useState(() => Date.now())
