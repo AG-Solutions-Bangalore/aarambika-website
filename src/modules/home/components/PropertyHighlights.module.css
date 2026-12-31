@@ -8,43 +8,151 @@
 
 .panel {
   --radius: 36px;
+  --portal-radius: clamp(220px, 28vw, 440px) clamp(180px, 24vw, 360px) 0 0 / clamp(260px, 42dvh, 460px) clamp(200px, 32dvh, 340px) 0 0;
   position: sticky;
   top: 0;
-  display: grid;
-  place-items: center;
   height: 100dvh;
-  padding: var(--header-h) var(--gutter) 0;
-  background: var(--highlights-surface);
+  padding-top: var(--header-h);
+  background:
+    radial-gradient(ellipse 62% 58% at 18% 22%, rgba(230, 211, 174, 0.24) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 44% at 92% 8%, rgba(214, 182, 118, 0.18) 0%, transparent 68%),
+    var(--highlights-surface);
   color: var(--forest);
   overflow: clip;
   pointer-events: auto;
   clip-path: circle(var(--radius) at 50% 100%);
 }
 
-.content {
+/* ---------- Sweeping open architectural dome behind left copy ---------- */
+
+.domeBackdrop {
+  position: absolute;
+  left: -4vw;
+  bottom: -4px;
+  width: min(50vw, 760px);
+  height: calc(100% - var(--header-h) - 10px);
+  border-radius: 50% 50% 0 0 / 54% 54% 0 0;
+  border: 1px solid rgba(201, 169, 110, 0.26);
+  border-bottom: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 253, 249, 0.62) 0%,
+    rgba(248, 245, 238, 0.22) 66%,
+    rgba(248, 245, 238, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ---------- Soft glowing floral botanical ornaments ---------- */
+
+.floral {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  will-change: transform;
+}
+
+.floral::before {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.floral img {
+  display: block;
   width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+.floralLeft {
+  top: max(0px, calc(var(--header-h) - 18px));
+  left: -10px;
+  width: clamp(160px, 19vw, 290px);
+}
+
+.floralLeft::before {
+  inset: -14% 16% 18% -18%;
+  background: radial-gradient(circle at 42% 36%, rgba(214, 182, 118, 0.34) 0%, rgba(230, 211, 174, 0.14) 44%, transparent 72%);
+}
+
+.floralLeft img {
+  -webkit-mask-image: radial-gradient(ellipse 92% 90% at 18% 18%, #000 54%, transparent 98%);
+  mask-image: radial-gradient(ellipse 92% 90% at 18% 18%, #000 54%, transparent 98%);
+}
+
+/* Mirror the bottom-right ornament vertically so its luminous blooms cascade into the top-right ivory spandrel above the arch. */
+.floralRight {
+  top: max(0px, calc(var(--header-h) - 14px));
+  right: -8px;
+  width: clamp(150px, 16.5vw, 250px);
+}
+
+.floralRight::before {
+  inset: -18% -18% 18% 14%;
+  background: radial-gradient(circle at 60% 34%, rgba(214, 182, 118, 0.34) 0%, rgba(230, 211, 174, 0.14) 44%, transparent 74%);
+}
+
+.floralRight img {
+  transform: scaleY(-1);
+  -webkit-mask-image: radial-gradient(ellipse 92% 90% at 84% 84%, #000 54%, transparent 98%);
+  mask-image: radial-gradient(ellipse 92% 90% at 84% 84%, #000 54%, transparent 98%);
+}
+
+/* ---------- Full-bleed asymmetric spread ---------- */
+
+.content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
   display: grid;
-  justify-items: center;
-  align-content: center;
-  text-align: center;
-  row-gap: clamp(12px, 2.3dvh, 28px);
+  grid-template-columns: minmax(0, 0.45fr) minmax(0, 0.55fr);
+  align-items: stretch;
+  gap: clamp(12px, 2vw, 32px);
+}
+
+/* ---------- Left open editorial copy column ---------- */
+
+.copyCol {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: clamp(28px, 4.5dvh, 56px) clamp(18px, 2.5vw, 44px) clamp(26px, 3.8dvh, 44px) var(--gutter);
+  text-align: left;
+}
+
+.copyBody {
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(16px, 2.6dvh, 28px);
 }
 
 .layers {
   display: grid;
   overflow: clip;
+  width: 100%;
 }
 
 .layers > * {
   grid-area: 1 / 1;
-  align-self: center;
+  align-self: start;
 }
 
 .heading {
-  font-size: min(6vw, 9.4dvh, 100px);
-  line-height: 0.99;
-  color: var(--forest);
-  letter-spacing: -0.035em;
+  font-size: clamp(2.85rem, 5.15vw, 5.2rem);
+  line-height: 0.94;
+  color: var(--forest-deep);
+  letter-spacing: -0.028em;
+  font-weight: 400;
 }
 
 .lineMask,
@@ -59,23 +167,225 @@
 
 .lineInner {
   display: inline-block;
-  padding: 0.06em 0.11em;
+  padding: 0.03em 0.11em 0.04em 0;
 }
 
 .lineInner em {
   display: inline;
+  color: var(--gold-ink);
 }
 
-.imageInner[data-image-inner="0"] {
-  mask-image: linear-gradient(to right, rgb(0 0 0 / 38%) var(--edge, -18%), black calc(var(--edge, -18%) + 18%));
+.description {
+  max-width: 34ch;
+  font-size: clamp(15px, 1.18vw, 18.5px);
+  line-height: 1.56;
+  color: var(--ink);
+  opacity: 0.86;
+}
+
+/* ---------- Real interactive action controls ---------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: clamp(4px, 0.8dvh, 10px);
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--forest-deep);
+  color: var(--ivory);
+  border: 1px solid rgba(201, 169, 110, 0.55);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    0 14px 30px -16px rgba(7, 22, 15, 0.65),
+    inset 0 0 0 1px rgba(214, 182, 118, 0.22);
+  transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease), translate 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+
+.primaryBtn svg {
+  width: 16px;
+  height: 16px;
+  color: var(--champagne-soft);
+  transition: transform 0.3s var(--ease);
+}
+
+.primaryBtn:is(:hover, :focus-visible) {
+  background: var(--forest);
+  border-color: var(--champagne);
+  translate: 0 -2px;
+  box-shadow:
+    0 18px 34px -16px rgba(7, 22, 15, 0.72),
+    inset 0 0 0 1px rgba(214, 182, 118, 0.42);
+}
+
+.primaryBtn:is(:hover, :focus-visible) svg {
+  transform: translateX(4px);
+}
+
+.secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding-inline: 2px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--forest-deep);
+  white-space: nowrap;
+  transition: color 0.25s var(--ease);
+}
+
+.secondaryIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.25px solid rgba(168, 132, 66, 0.78);
+  background: rgba(255, 253, 249, 0.65);
+  color: var(--forest-deep);
+  flex: none;
+  transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease), transform 0.3s var(--ease);
+}
+
+.secondaryIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.secondaryBtn:is(:hover, :focus-visible) {
+  color: var(--gold-ink);
+}
+
+.secondaryBtn:is(:hover, :focus-visible) .secondaryIcon {
+  background: var(--champagne);
+  border-color: var(--champagne);
+  transform: rotate(12deg);
+}
+
+/* ---------- Bottom editorial index bar ---------- */
+
+.indexBar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px 14px;
+  width: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--forest-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.indexBtn {
+  min-width: 24px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  flex: none;
+  transition: color 0.25s var(--ease);
+}
+
+.indexBtn[aria-pressed='true'],
+.indexBtn:is(:hover, :focus-visible) {
+  color: var(--forest-deep);
+}
+
+.rail {
+  width: clamp(40px, 5vw, 68px);
+  height: 1.25px;
+  background: rgba(201, 169, 110, 0.32);
+  flex: none;
+  overflow: hidden;
+}
+
+.rail span {
+  display: block;
+  height: 100%;
+  background: var(--gold-ink);
+  transform-origin: left center;
+}
+
+.indexSep {
+  width: 1px;
+  height: 13px;
+  background: rgba(118, 91, 39, 0.55);
+  flex: none;
+}
+
+.indexLabelSlot {
+  display: grid;
+  overflow: clip;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.indexLabelSlot > * {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--forest-deep);
+}
+
+/* ---------- Right full-bleed sculpted arch photo portal ---------- */
+
+.portalWrap {
+  position: relative;
+  align-self: end;
+  width: 100%;
+  height: calc(100% - clamp(20px, 3.5dvh, 40px));
+}
+
+.portalWrap::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0 0 -6px;
+  border-radius: var(--portal-radius);
+  border: 1.5px solid rgba(186, 146, 76, 0.82);
+  border-right: 0;
+  border-bottom: 0;
+  pointer-events: none;
+  z-index: 3;
 }
 
 .imageViewport {
   position: relative;
-  width: min(44vw, 69dvh, 780px);
-  height: min(34dvh, 28vw, 460px);
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--portal-radius);
   overflow: hidden;
   background: var(--ivory-2);
+}
+
+.imageViewport::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 22%;
+  background: linear-gradient(180deg, transparent 0%, rgba(7, 22, 15, 0.34) 100%);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .imageLayer,
@@ -92,106 +402,270 @@
   object-fit: cover;
 }
 
-.caption {
-  display: grid;
-  justify-items: center;
-  gap: clamp(7px, 1.35dvh, 16px);
+.imageLayer :global([data-photo-label]) {
+  left: 22px;
+  bottom: 20px;
+  z-index: 3;
 }
 
-.metaLine,
-.progress {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  font-size: clamp(10px, 0.76vw, 12px);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  color: var(--gold-ink);
-}
-
-.metaNote { color: var(--ink-soft); letter-spacing: 0.12em; }
-
-.metaDivider {
-  width: 32px;
-  height: 1px;
-  background: var(--champagne);
-}
-
-.description {
-  width: min(100%, 62ch);
-  margin: auto;
-  font-size: clamp(14px, 1.1vw, 17px);
-  line-height: 1.65;
-  color: var(--ink-soft);
-  text-wrap: balance;
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(14px, 3vw, 40px);
-}
-
-.actions :is(a, button) {
-  font-size: clamp(9px, 0.73vw, 11px);
-  letter-spacing: 0.14em;
-}
-
-.progress {
-  width: min(58vw, 330px);
-  font-variant-numeric: tabular-nums;
-}
-
-.rail {
-  flex: 1;
-  height: 1px;
-  background: var(--ivory-3);
-}
-
-.rail span {
-  display: block;
-  height: 100%;
-  background: var(--gold-ink);
-  transform-origin: left;
-}
+/* ---------- Reduced-motion stacked view ---------- */
 
 .staticSection {
-  padding: calc(var(--header-h) + 20px) var(--gutter);
+  --portal-radius: clamp(220px, 28vw, 440px) clamp(180px, 24vw, 360px) 0 0 / clamp(260px, 42dvh, 460px) clamp(200px, 32dvh, 340px) 0 0;
+  position: relative;
   background: var(--highlights-surface);
 }
 
-.staticSection article + article {
-  margin-top: 64px;
+.staticRow {
+  position: relative;
+  min-height: 92dvh;
+  padding-top: var(--header-h);
+  display: grid;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 62% 58% at 18% 22%, rgba(230, 211, 174, 0.24) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 44% at 92% 8%, rgba(214, 182, 118, 0.18) 0%, transparent 68%),
+    var(--highlights-surface);
 }
 
-@media (orientation: portrait) {
-  .imageViewport {
-    width: min(100%, 68dvh);
-    height: min(37dvh, 68vw);
+.staticRow + .staticRow {
+  border-top: 1px solid rgba(201, 169, 110, 0.22);
+}
+
+/* ---------- Compact laptops (961px–1200px) ---------- */
+
+@media (max-width: 1200px) and (min-width: 961px) {
+  .content {
+    grid-template-columns: minmax(0, 0.47fr) minmax(0, 0.53fr);
   }
-  .heading { font-size: min(9.5vw, 6.3dvh); }
-  .description { font-size: 14px; }
+
+  .heading {
+    font-size: clamp(2.45rem, 4.7vw, 3.9rem);
+  }
+
+  .description {
+    font-size: 15px;
+  }
+
+  .floralLeft {
+    width: clamp(140px, 16vw, 210px);
+    opacity: 0.85;
+  }
+
+  .floralRight {
+    width: clamp(120px, 14vw, 185px);
+    opacity: 0.85;
+  }
 }
 
-@media (max-width: 620px), (max-height: 700px) {
-  .metaNote { display: none; }
-  .heading { font-size: min(9.4vw, 7dvh); }
-  .description { font-size: 13px; line-height: 1.5; }
-  .actions :is(a, button) { letter-spacing: 0.06em; }
+/* ---------- Tablet & mobile portrait ---------- */
+
+@media (max-width: 960px), (orientation: portrait) {
+  .panel {
+    --portal-radius: clamp(160px, 42vw, 260px) clamp(160px, 42vw, 260px) 8px 8px;
+    padding: calc(var(--header-h) + 12px) var(--gutter) max(20px, env(safe-area-inset-bottom));
+  }
+
+  .domeBackdrop {
+    display: none;
+  }
+
+  .floralLeft {
+    top: calc(var(--header-h) - 10px);
+    left: -12px;
+    width: clamp(120px, 30vw, 210px);
+    opacity: 0.82;
+  }
+
+  .floralRight {
+    top: calc(var(--header-h) - 10px);
+    right: -12px;
+    width: clamp(115px, 28vw, 195px);
+    opacity: 0.78;
+  }
+
+  .content {
+    grid-template-columns: 1fr;
+    gap: clamp(18px, 2.8dvh, 28px);
+    max-width: 560px;
+    height: 100%;
+    margin-inline: auto;
+    align-content: center;
+  }
+
+  .portalWrap {
+    order: -1;
+    align-self: center;
+    max-width: 460px;
+    height: min(37dvh, 320px);
+    margin-inline: auto;
+  }
+
+  .portalWrap::before {
+    inset: -5px 5px 5px -5px;
+    border-radius: var(--portal-radius);
+    border-right: 1px solid rgba(186, 146, 76, 0.28);
+    border-bottom: 1px solid rgba(186, 146, 76, 0.2);
+  }
+
+  .copyCol {
+    height: auto;
+    padding: 0;
+    align-items: center;
+    text-align: center;
+    gap: clamp(12px, 2dvh, 20px);
+  }
+
+  .copyBody {
+    margin-block: 0;
+    align-items: center;
+    gap: clamp(10px, 1.5dvh, 14px);
+  }
+
+  .layers > * {
+    justify-self: center;
+    text-align: center;
+  }
+
+  .heading {
+    font-size: clamp(2.2rem, 8.8vw, 3.35rem);
+  }
+
+  .lineInner {
+    padding: 0.03em 0.08em;
+  }
+
+  .description {
+    margin-inline: auto;
+    max-width: 38ch;
+    font-size: clamp(13.5px, 3.5vw, 15.5px);
+    line-height: 1.52;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .actions {
+    justify-content: center;
+    gap: 10px 18px;
+    margin-top: 2px;
+  }
+
+  .primaryBtn {
+    min-height: 44px;
+    padding: 0 22px;
+    font-size: 11px;
+  }
+
+  .secondaryBtn {
+    min-height: 44px;
+    font-size: 11px;
+  }
+
+  .secondaryIcon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .indexBar {
+    justify-content: center;
+    padding-top: 10px;
+    border-top: 1px solid rgba(24, 36, 31, 0.1);
+  }
+
+  .indexLabelSlot {
+    flex: 0 1 auto;
+  }
+
+  .staticRow {
+    min-height: auto;
+    padding: calc(var(--header-h) + 28px) var(--gutter) 52px;
+  }
+
+  .staticSection {
+    --portal-radius: clamp(160px, 42vw, 260px) clamp(160px, 42vw, 260px) 8px 8px;
+  }
 }
 
-@media (max-height: 700px) {
-  .content { row-gap: 1.7dvh; }
-  .imageViewport { height: 32dvh; }
+@media (max-width: 440px) {
+  .portalWrap {
+    height: min(33dvh, 250px);
+  }
+
+  .indexSep,
+  .indexLabelSlot {
+    display: none;
+  }
+
+  .rail {
+    flex: 1;
+    width: auto;
+  }
 }
 
-@media (max-height: 510px) and (orientation: landscape) {
-  .content { grid-template-columns: 45% 51%; column-gap: 4%; }
-  .imageViewport { grid-area: 1 / 1 / 4 / 2; width: 100%; height: 68dvh; }
-  .heading { font-size: min(4.5vw, 8dvh); }
-  .progress { display: none; }
-  .actions { gap: 12px; }
+@media (max-height: 700px) and (max-width: 960px) {
+  .portalWrap {
+    height: 29dvh;
+  }
+
+  .heading {
+    font-size: clamp(1.9rem, 7.6vw, 2.6rem);
+  }
+
+  .description {
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .panel {
+    --portal-radius: 180px 160px 0 0;
+  }
+
+  .content {
+    grid-template-columns: 0.48fr 0.52fr;
+    max-width: 100%;
+    gap: 16px;
+  }
+
+  .portalWrap {
+    order: 0;
+    align-self: end;
+    height: calc(100% - 14px);
+    max-width: none;
+  }
+
+  .copyCol {
+    height: 100%;
+    padding: 18px 16px 14px var(--gutter);
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .copyBody {
+    margin-block: auto;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .layers > * {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .heading {
+    font-size: clamp(1.9rem, 3.8vw, 2.75rem);
+  }
+
+  .description {
+    margin-inline: 0;
+    font-size: 13px;
+    text-align: left;
+  }
+
+  .indexBar {
+    justify-content: flex-start;
+    border-top: 0;
+    padding-top: 0;
+  }
 }
