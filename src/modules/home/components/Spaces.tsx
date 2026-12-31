@@ -5,7 +5,7 @@ import styles from './Spaces.module.css'
 import tourStyles from './Tour.module.css'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, Box, Minus, Plus, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react'
-import { HALL, ROOF } from '../../../constant/site'
+import { HALL, ROOF, SITE_META } from '../../../constant/site'
 import { hallCover, type Hall } from '../../../lib/api'
 import { useSiteData } from '../../../context/SiteDataContext'
 import { Dialog, PhotoLabel, Picture } from './Views'
@@ -22,10 +22,10 @@ type HallView = {
 }
 
 const fallbackViews: HallView[] = [
-  { title: 'Grand Convention Hall', label: 'Grand Hall', src: HALL, href: '/spaces/hall', area: 'grand-hall',
-    text: 'A 30-foot timber ceiling and tall arched windows frame the ceremony. The hall accommodates up to 400 guests including dining, subject to confirmation.' },
-  { title: 'Rooftop Garden', label: 'Rooftop', src: ROOF, href: '/spaces/roof-garden', area: 'rooftop-garden',
-    text: 'Gather under open skies for a smaller ceremony or an evening reception. Ask our team about terrace seating and separate rooftop dining.' },
+  { title: 'About Aarambika', label: 'Grand Hall', src: HALL, href: '/spaces/hall', area: 'grand-hall',
+    text: "Aarambika is thoughtfully designed as a distinctive destination where nature, elegance and celebration come together. Inspired by Bali's serene beauty, our venue offers a refreshing atmosphere with beautiful architecture, lush greenery and thoughtfully designed spaces for weddings, family gatherings and special occasions." },
+  { title: 'About Aarambika', label: 'Rooftop', src: ROOF, href: '/spaces/roof-garden', area: 'rooftop-garden',
+    text: `Located at ${SITE_META.location}, Aarambika brings together beautiful event spaces, dining experiences and welcoming surroundings in one destination. Whether it's an intimate gathering or a grand celebration, we aim to make every occasion meaningful, comfortable and truly memorable.` },
 ]
 
 function buildHallViews(halls: Hall[]): HallView[] {
@@ -39,7 +39,6 @@ function buildHallViews(halls: Hall[]): HallView[] {
 
   const first: HallView = {
     ...fallbackViews[0],
-    title: grand.hall,
     label: /grand|convention/i.test(grand.hall) ? 'Grand Hall' : grand.hall,
     src: hallCover(grand, fallbackViews[0].src),
     area: String(grand.id),
@@ -47,7 +46,6 @@ function buildHallViews(halls: Hall[]): HallView[] {
   if (!rooftop) return [first, fallbackViews[1]]
   const second: HallView = {
     ...fallbackViews[1],
-    title: rooftop.hall,
     label: /rooftop.*garden/i.test(rooftop.hall) ? 'Rooftop' : rooftop.hall,
     src: hallCover(rooftop, fallbackViews[1].src),
     area: String(rooftop.id),
