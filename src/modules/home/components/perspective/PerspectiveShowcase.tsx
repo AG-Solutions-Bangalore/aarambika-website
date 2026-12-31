@@ -28,7 +28,7 @@ export function PerspectiveShowcase() {
     // Start the opening after a short scroll, then use equal intervals.
     const indexAt = (progress: number) => Math.floor(progress * cards.length + 0.82) - 1
     let index = -1
-    const createScene = () => createCardPhysics(cards.length, cards[0].offsetWidth, panel.clientWidth, index)
+    const createScene = () => createCardPhysics(cards.length, cards[0].offsetWidth, panel.clientWidth, panel.clientHeight, index)
     let scene = createScene()
     let caption: number | undefined
 
@@ -50,7 +50,7 @@ export function PerspectiveShowcase() {
       })
 
       // Keep the outgoing caption until a full-size card takes the centre.
-      // Only the three-card overview should have no caption.
+      // Only the six-card overview should have no caption.
       if (nearest < 0 && index >= 0) return
       if (caption !== nearest) {
         caption = nearest

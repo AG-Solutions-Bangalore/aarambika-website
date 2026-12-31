@@ -59,7 +59,7 @@ try {
     assert.equal(back.y0, 0, 'Reverse scroll should restore highlight 01 heading')
     assert.notEqual(back.clip1, 'inset(0%)', 'Reverse scroll should mask highlight 02 image again')
 
-    // Signature spaces opens with three cards, then settles on one per stop.
+    // Signature spaces opens with two rows of three, then settles on one per stop.
     const scrollShowcase = fraction => page.locator('#showcase').evaluate((section, q) => {
       const top = section.getBoundingClientRect().top + scrollY
       window.scrollTo(0, top + (section.offsetHeight - innerHeight) * q)
@@ -72,9 +72,11 @@ try {
           .filter(card => getComputedStyle(card).visibility === 'visible')
         const copy = section.querySelector('[data-copy]')
         if (i === -1) {
-          return visible.map(card => card.dataset.card).join() === '0,1,2'
-            && visible[0].getBoundingClientRect().right < visible[1].getBoundingClientRect().left
-            && visible[1].getBoundingClientRect().right < visible[2].getBoundingClientRect().left
+          const boxes = visible.map(card => card.getBoundingClientRect())
+          return boxes.length === 6 && boxes.every((box, j) =>
+            box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight
+            && (j % 3 === 0 || boxes[j - 1].right < box.left)
+            && (j < 3 || (boxes[j - 3].bottom < box.top && Math.abs(boxes[j - 3].left - box.left) < 1)))
             && getComputedStyle(copy).opacity === '0'
         }
         if (visible.length !== 1 || Number(visible[0].dataset.card) !== i) return false
