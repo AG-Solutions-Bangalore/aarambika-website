@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react'
-import { revealFromHero, ScrollCue } from './HeroScrollTransition'
+import { useCallback, useRef, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { ENTRANCES, FOUNTAIN, GATE } from '../../../constant/site'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
+import { getLenis } from '../../../hooks/useSmoothScroll'
 import { gsap, useGSAP } from '../../../lib/gsap'
-import sharedStyles from './Shared.module.css'
+import { revealFromHero, ScrollCue } from './HeroScrollTransition'
 import styles from './PropertyHighlights.module.css'
 import { PhotoLabel, Picture } from './Views'
 import type { OpenForm } from './RequestForm'
@@ -54,9 +54,25 @@ export const PROPERTY_HIGHLIGHTS: PropertyHighlight[] = [
   },
 ]
 
+const FLORAL_LEFT = '/images/floral-left.webp'
+const FLORAL_RIGHT = '/images/floral-right.webp'
+
 /* -------------------------------------------------------------------------- */
 /*  Presentational sub-components                                             */
 /* -------------------------------------------------------------------------- */
+
+function BotanicalOrnaments() {
+  return (
+    <>
+      <div className={`${styles.floral} ${styles.floralLeft}`} data-floral-left aria-hidden="true">
+        <img src={FLORAL_LEFT} alt="" decoding="async" />
+      </div>
+      <div className={`${styles.floral} ${styles.floralRight}`} data-floral-right aria-hidden="true">
+        <img src={FLORAL_RIGHT} alt="" decoding="async" />
+      </div>
+    </>
+  )
+}
 
 function HighlightHeading({ highlight, index }: { highlight: PropertyHighlight; index: number }) {
   return (
@@ -76,11 +92,10 @@ function HighlightHeading({ highlight, index }: { highlight: PropertyHighlight; 
 
 function HighlightMeta({ highlight }: { highlight: PropertyHighlight }) {
   return (
-    <span className={styles.metaLine} data-meta-line>
-      <span className={styles.metaNumber}>{highlight.number}</span>
-      <span className={styles.metaDivider} aria-hidden="true" />
-      <span>{highlight.label}</span>
-      <span className={styles.metaNote}>· {highlight.headline}</span>
+    <span className={styles.metaEyebrow}>
+      <span>{highlight.number}</span>
+      <span className={styles.metaRule} aria-hidden="true" />
+      <span>{highlight.headline}</span>
     </span>
   )
 }
@@ -107,19 +122,43 @@ function HighlightImageReveal({ highlight, index }: { highlight: PropertyHighlig
 }
 
 function HighlightActions({ open, highlight }: { open: OpenForm; highlight: PropertyHighlight }) {
-  return <div className={styles.actions}>
-    <button data-link className={sharedStyles.link}
-      onClick={() => open({ kind: 'enquire', message: highlight.prefill })}>
-      Ask for directions <ArrowUpRight />
-    </button>
-    <a href="#spaces" className={sharedStyles.link}>Explore spaces <ArrowDownRight /></a>
-  </div>
+  return (
+    <div className={styles.actions}>
+      <a href="#spaces" className={styles.primaryBtn}>
+        <span>Explore spaces</span>
+        <ArrowDownRight aria-hidden="true" />
+      </a>
+      <button
+        type="button"
+        className={styles.secondaryBtn}
+        onClick={() => open({ kind: 'enquire', message: highlight.prefill })}
+      >
+        <span className={styles.secondaryIcon} aria-hidden="true">
+          <ArrowUpRight />
+        </span>
+        <span>Ask for directions</span>
+      </button>
+    </div>
+  )
 }
 
 export function PropertyHighlights({ open }: { open: OpenForm }) {
   const { reducedMotion } = useMotionPrefs()
   const sectionRef = useRef<HTMLElement>(null)
   const [active, setActive] = useState(0)
+
+  const jumpToHighlight = useCallback((index: number) => {
+    const section = sectionRef.current
+    const panel = section?.querySelector<HTMLElement>('[data-highlights-panel]')
+    if (!section || !panel) return
+    const travel = Math.max(0, section.offsetHeight - panel.offsetHeight)
+    const sectionTop = window.scrollY + section.getBoundingClientRect().top
+    const targetProgress = index === 0 ? 0.41 : 0.88
+    const y = sectionTop + travel * targetProgress
+    const lenis = getLenis()
+    if (lenis) lenis.scrollTo(y, { duration: 1.05 })
+    else window.scrollTo({ top: y, behavior: 'smooth' })
+  }, [])
 
   useGSAP(() => {
     const section = sectionRef.current
@@ -154,6 +193,8 @@ export function PropertyHighlights({ open }: { open: OpenForm }) {
     revealFromHero(timeline, panel)
     // Keep the first photograph underneath the entire wipe, including on reverse.
     timeline.set(words(1), { yPercent: 110 }, 0)
+      .fromTo(select('[data-floral-left]'), { y: -12, rotation: -1.2 }, { y: 14, rotation: 1.2, duration: 1 }, 0)
+      .fromTo(select('[data-floral-right]'), { y: 10, rotation: 1.2 }, { y: -14, rotation: -1.2, duration: 1 }, 0)
       .fromTo(select('[data-image-inner="0"]'), { '--edge': '-18%' },
         { '--edge': '100%', duration: wipe, ease: 'power1.inOut' }, swap)
       .fromTo(select('[data-image-layer="1"]'),
@@ -180,65 +221,115 @@ export function PropertyHighlights({ open }: { open: OpenForm }) {
   }, { scope: sectionRef, dependencies: [reducedMotion], revertOnUpdate: true })
 
   if (reducedMotion) {
-    return <section id="entrances" data-highlights data-highlights-static className={styles.staticSection} aria-label="Property highlights">
-      {PROPERTY_HIGHLIGHTS.map((item, index) => (
-        <article key={item.id} className={styles.content}>
-          <HighlightHeading highlight={item} index={index} />
-          <figure className={styles.imageViewport}>
-            <HighlightImageReveal highlight={item} index={index} />
-          </figure>
-          <div className={styles.caption}>
-            <HighlightMeta highlight={item} />
-            <HighlightDescription highlight={item} />
-            <HighlightActions open={open} highlight={item} />
-          </div>
-        </article>
-      ))}
-    </section>
+    return (
+      <section id="entrances" data-highlights data-highlights-static className={styles.staticSection} aria-label="Property highlights">
+        <BotanicalOrnaments />
+        {PROPERTY_HIGHLIGHTS.map((item, index) => (
+          <article key={item.id} className={styles.content}>
+            <div className={styles.alcove}>
+              <div className={styles.alcoveInner}>
+                <HighlightMeta highlight={item} />
+                <HighlightHeading highlight={item} index={index} />
+                <HighlightDescription highlight={item} />
+                <HighlightActions open={open} highlight={item} />
+                <div className={styles.indexBar}>
+                  <span>{item.number}</span>
+                  <span className={styles.indexSep} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </div>
+              </div>
+            </div>
+            <div className={styles.portalWrap}>
+              <figure className={styles.imageViewport}>
+                <HighlightImageReveal highlight={item} index={index} />
+              </figure>
+            </div>
+          </article>
+        ))}
+      </section>
+    )
   }
 
-  return <section ref={sectionRef} id="entrances" data-highlights data-active={active}
-    className={styles.section} aria-label="Property highlights">
-    <div className={styles.panel} data-highlights-panel>
-      <ScrollCue />
-      <div className={styles.content} data-highlights-content>
-        <div className={styles.layers}>
-          {PROPERTY_HIGHLIGHTS.map((item, index) => (
-            <div key={item.id} data-heading-layer={index} aria-hidden={active !== index}>
-              <HighlightHeading highlight={item} index={index} />
-            </div>
-          ))}
-        </div>
-        <figure className={styles.imageViewport}>
-          {PROPERTY_HIGHLIGHTS.map((item, index) => (
-            <div key={item.id} aria-hidden={active !== index}>
-              <HighlightImageReveal highlight={item} index={index} />
-            </div>
-          ))}
-        </figure>
-        <div className={styles.caption}>
-          <div className={styles.layers}>
-            {PROPERTY_HIGHLIGHTS.map((item, index) => (
-              <div key={item.id} aria-hidden={active !== index} data-info={index}>
-                <HighlightMeta highlight={item} />
+  return (
+    <section
+      ref={sectionRef}
+      id="entrances"
+      data-highlights
+      data-active={active}
+      className={styles.section}
+      aria-label="Property highlights"
+    >
+      <div className={styles.panel} data-highlights-panel>
+        <ScrollCue />
+        <BotanicalOrnaments />
+        <div className={styles.content} data-highlights-content>
+          <div className={styles.alcove}>
+            <div className={styles.alcoveInner}>
+              <div className={styles.layers}>
+                {PROPERTY_HIGHLIGHTS.map((item, index) => (
+                  <div key={item.id} data-info={index} aria-hidden={active !== index}>
+                    <HighlightMeta highlight={item} />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <div className={styles.layers}>
-            {PROPERTY_HIGHLIGHTS.map((item, index) => (
-              <div key={item.id} data-info={index} aria-hidden={active !== index}>
-                <HighlightDescription highlight={item} />
+              <div className={styles.layers}>
+                {PROPERTY_HIGHLIGHTS.map((item, index) => (
+                  <div key={item.id} data-heading-layer={index} aria-hidden={active !== index}>
+                    <HighlightHeading highlight={item} index={index} />
+                  </div>
+                ))}
               </div>
-            ))}
+              <div className={styles.layers}>
+                {PROPERTY_HIGHLIGHTS.map((item, index) => (
+                  <div key={item.id} data-info={index} aria-hidden={active !== index}>
+                    <HighlightDescription highlight={item} />
+                  </div>
+                ))}
+              </div>
+              <HighlightActions open={open} highlight={PROPERTY_HIGHLIGHTS[active]} />
+              <div className={styles.indexBar} role="group" aria-label="Switch entrance highlight">
+                <button
+                  type="button"
+                  className={styles.indexBtn}
+                  aria-pressed={active === 0}
+                  aria-label="Show 01 80 Feet Road"
+                  onClick={() => jumpToHighlight(0)}
+                >
+                  01
+                </button>
+                <span className={styles.rail} aria-hidden="true"><span data-progress-fill /></span>
+                <button
+                  type="button"
+                  className={styles.indexBtn}
+                  aria-pressed={active === 1}
+                  aria-label="Show 02 Lake and Temple View"
+                  onClick={() => jumpToHighlight(1)}
+                >
+                  02
+                </button>
+                <span className={styles.indexSep} aria-hidden="true" />
+                <div className={styles.indexLabelSlot}>
+                  {PROPERTY_HIGHLIGHTS.map((item, index) => (
+                    <span key={item.id} data-info={index} aria-hidden={active !== index}>
+                      {item.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
-          <HighlightActions open={open} highlight={PROPERTY_HIGHLIGHTS[active]} />
-        </div>
-        <div className={styles.progress} aria-hidden="true">
-          <span>01</span>
-          <span className={styles.rail}><span data-progress-fill /></span>
-          <span>02</span>
+
+          <div className={styles.portalWrap}>
+            <figure className={styles.imageViewport}>
+              {PROPERTY_HIGHLIGHTS.map((item, index) => (
+                <div key={item.id} aria-hidden={active !== index}>
+                  <HighlightImageReveal highlight={item} index={index} />
+                </div>
+              ))}
+            </figure>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+  )
 }
