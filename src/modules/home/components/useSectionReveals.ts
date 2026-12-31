@@ -3,7 +3,7 @@ import { animate, stagger } from 'animejs'
 import { SplitText } from '../../../lib/gsap'
 
 const targets = [
-  'h2', 'p', 'figure', '[data-actions]', '[data-occasion-image]',
+  'h2', 'p', 'figure:not([data-dining-figure])', '[data-actions]', '[data-occasion-image]',
   '[data-link]:not([data-actions] *)', '[data-btn]:not([data-actions] *)',
   '[data-sequence]', '#invitation > [data-frame]', '[data-tile-media]',
 ].join(',')

@@ -15,7 +15,7 @@ const MOBILE = '(max-width: 960px)'
  *   Spaces      — the room dollies toward the viewer while the copy floats forward
  *   Gardens     — picture cards swing inward from opposite sides with inner parallax
  *   Celebrations— horizontal rail + per-card coverflow tilt (in Occasions.tsx)
- *   Dining      — the pavilion panel turns in from the right while copy tracks left
+ *   Dining      — copy tracks sideways over the full-screen pavilion
  *   Amenities   — ground-plan image drifts inside its frame, markers pop by depth
  *   Gallery     – staggered 3D tile rise (in Views.tsx)
  *   Location    — the gate panel turns in from the left, copy counter-tracks
@@ -121,22 +121,11 @@ export function useCinematics(root: RefObject<HTMLDivElement | null>) {
         if (title) gsap.fromTo(title, { x: -46 }, { x: 34, ease: 'none', scrollTrigger: scrub(celebrations) })
       }
 
-      // ---------- 6. Dining: the pavilion panel turns in, copy tracks sideways ----------
+      // ---------- 6. Dining: copy tracks sideways ----------
       const dining = page.querySelector('#dining')
       if (dining) {
         const text = one(dining, '[data-dining-text]')
-        const figure = one(dining, '[data-dining-figure]')
         const tl = gsap.timeline({ scrollTrigger: scrub(dining) })
-        if (figure) {
-          if (lite) {
-            tl.fromTo(figure, { scale: 0.93, yPercent: 3 }, { scale: 1, yPercent: 0, duration: 0.44, ease: 'power2.out' }, 0)
-              .to(figure, { scale: 1.03, yPercent: -3, duration: 0.56, ease: 'power1.in' }, 0.44)
-          } else {
-            tl.fromTo(figure, { rotationY: 13, rotationX: 3, scale: 0.9, yPercent: 4, ...P(1500) },
-              { rotationY: 0, rotationX: 0, scale: 1, yPercent: 0, duration: 0.44, ease: 'power2.out', ...P(1500) }, 0)
-              .to(figure, { rotationY: -7, scale: 1.05, yPercent: -4, duration: 0.56, ease: 'power1.in', ...P(1500) }, 0.44)
-          }
-        }
         if (text) tl.fromTo(text, { x: lite ? -22 : -56 }, { x: 0, duration: 0.42, ease: 'power2.out' }, 0)
           .to(text, { x: lite ? 8 : 20, duration: 0.5, ease: 'power1.in' }, 0.5)
       }
