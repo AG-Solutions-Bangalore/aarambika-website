@@ -1,0 +1,435 @@
+/* ==========================================================================
+   Perspective Showcase — pinned three-panel editorial stage
+   ========================================================================== */
+
+.section {
+  position: relative;
+  min-height: 520svh;
+  background:
+    radial-gradient(ellipse 58% 44% at 16% 12%, rgba(230, 211, 174, 0.2) 0%, transparent 64%),
+    radial-gradient(ellipse 50% 42% at 88% 90%, rgba(214, 182, 118, 0.14) 0%, transparent 66%),
+    var(--ivory);
+  border-block: 1px solid var(--line);
+}
+
+.panel {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.8svh, 22px);
+  padding: calc(var(--header-h) + 10px) var(--gutter) clamp(14px, 2.4svh, 28px);
+  overflow: clip;
+  perspective: 1600px;
+  perspective-origin: 50% 44%;
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+  white-space: nowrap;
+}
+
+.kickerRule {
+  width: 26px;
+  height: 1px;
+  background: rgba(118, 91, 39, 0.45);
+}
+
+/* ---------- Card stage: one perspective plane, three editorial panels ---------- */
+
+.stage {
+  position: relative;
+  width: min(1360px, 100%);
+  height: clamp(270px, 44svh, 500px);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: clamp(300px, 38vw, 560px);
+  max-width: 60svh;
+  aspect-ratio: 3 / 2;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.cardFigure {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--forest);
+  /* A whisper of ambient depth on the focused panel only; the shade layer
+     carries the receding tone so inactive cards never rely on heavy shadows. */
+  box-shadow: 0 34px 70px -46px rgba(7, 22, 15, 0.55);
+  outline: 1px solid rgba(201, 169, 110, 0.34);
+  outline-offset: -1px;
+}
+
+.cardMedia {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.cardMedia > img,
+.cardMedia > [data-picture] {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Receding tone: opacity is timeline-driven, so cards stay painted and slide
+   through their depth cues instead of being toggled or replaced. */
+.cardShade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(180deg, rgba(248, 245, 238, 0.16) 0%, rgba(7, 22, 15, 0.42) 100%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.card :global([data-photo-label]) {
+  z-index: 3;
+}
+
+/* ---------- Editorial copy: stacked masked layers under the stage ---------- */
+
+.copy {
+  position: relative;
+  z-index: 2;
+  width: min(760px, 100%);
+  text-align: center;
+}
+
+.textLayers {
+  display: grid;
+}
+
+.textLayers > * {
+  grid-area: 1 / 1;
+}
+
+/* Keep every space in the grid for sizing, but paint only the active copy. */
+.textLayers > [aria-hidden='true'],
+.metaSlot > [aria-hidden='true'] {
+  visibility: hidden;
+}
+
+/* Animate the whole layer outside its masks so pausing the scroll never
+   leaves the active text clipped or waiting for another scroll event. */
+@media (prefers-reduced-motion: no-preference) {
+  .textLayers > [aria-hidden='false'] {
+    animation: copyEnter 240ms ease-out;
+  }
+}
+
+@keyframes copyEnter {
+  from {
+    opacity: 0.8;
+    transform: translateY(6px);
+  }
+}
+
+.heading {
+  margin: 0;
+  font-size: clamp(1.9rem, 3.3vw, 2.9rem);
+  line-height: 1.04;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--forest-deep);
+  font-weight: 400;
+}
+
+.lineMask,
+.descMask {
+  display: block;
+  overflow: clip;
+}
+
+.lineInner {
+  display: inline-block;
+  padding: 0.04em 0.12em 0.06em;
+  will-change: transform;
+}
+
+.lineInner em {
+  color: var(--gold-ink);
+}
+
+.description {
+  margin: clamp(8px, 1.4svh, 14px) auto 0;
+  max-width: 58ch;
+  font-size: clamp(13.5px, 1.05vw, 16px);
+  line-height: 1.58;
+  color: var(--ink-soft);
+}
+
+.descInner {
+  display: block;
+  will-change: transform;
+}
+
+/* ---------- Meta row & progress index ---------- */
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: clamp(10px, 1.8svh, 18px);
+}
+
+.metaSlot {
+  display: grid;
+  overflow: clip;
+  max-width: 100%;
+}
+
+.metaSlot > * {
+  grid-area: 1 / 1;
+  display: block;
+  overflow: clip;
+}
+
+.metaText {
+  display: block;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+  font-variant-numeric: tabular-nums;
+  will-change: transform;
+}
+
+.metaRule {
+  width: 1px;
+  height: 12px;
+  background: rgba(118, 91, 39, 0.45);
+}
+
+.indexBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: clamp(8px, 1.4svh, 14px);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--forest-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.indexBtn {
+  min-width: 26px;
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  transition: color 0.25s var(--ease);
+}
+
+.indexBtn[aria-pressed='true'],
+.indexBtn:is(:hover, :focus-visible) {
+  color: var(--forest-deep);
+}
+
+.rail {
+  width: clamp(44px, 5vw, 72px);
+  height: 1.25px;
+  background: rgba(201, 169, 110, 0.32);
+  overflow: hidden;
+}
+
+.rail span {
+  display: block;
+  height: 100%;
+  background: var(--gold-ink);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+/* ---------- Reduced-motion stacked sequence ---------- */
+
+.sectionStatic {
+  min-height: 0;
+  padding-block: clamp(56px, 7vw, 96px);
+}
+
+.staticRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 72px);
+  align-items: center;
+  width: min(1360px, 100%);
+  margin-inline: auto;
+  padding: clamp(28px, 4vw, 56px) var(--gutter);
+}
+
+.staticRow + .staticRow {
+  border-top: 1px solid var(--line);
+}
+
+.staticRow figure > div {
+  aspect-ratio: 3 / 2;
+}
+
+.staticRow h2 {
+  font-size: clamp(1.9rem, 3.4vw, 3rem);
+  text-transform: uppercase;
+  color: var(--forest-deep);
+}
+
+.staticRow h2 em {
+  text-transform: none;
+}
+
+.staticRow p {
+  margin-top: 14px;
+  max-width: 54ch;
+  color: var(--ink-soft);
+}
+
+.staticEyebrow,
+.staticRow .staticMeta {
+  margin-top: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+
+.staticRow .staticMeta {
+  margin-top: 12px;
+}
+
+.staticRow [data-link] {
+  margin-top: 18px;
+}
+
+/* ---------- Tablet: reduced spacing and rotation ---------- */
+
+@media (max-width: 1200px) and (min-width: 961px) {
+  .section {
+    min-height: 490svh;
+  }
+
+  .stage {
+    height: clamp(250px, 42svh, 430px);
+  }
+
+  .card {
+    width: clamp(280px, 44vw, 430px);
+  }
+
+  .heading {
+    font-size: clamp(1.7rem, 3vw, 2.4rem);
+  }
+}
+
+/* ---------- Mobile: dominant active card, neighbours peeking ---------- */
+
+@media (max-width: 960px) {
+  .section {
+    min-height: 460svh;
+  }
+
+  .panel {
+    justify-content: center;
+    gap: clamp(10px, 1.8svh, 18px);
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  .stage {
+    height: clamp(230px, 35svh, 330px);
+  }
+
+  .card {
+    width: min(66vw, 320px);
+  }
+
+  .heading {
+    font-size: clamp(1.5rem, 6.2vw, 2rem);
+  }
+
+  .description {
+    max-width: 40ch;
+    font-size: 13px;
+  }
+
+  .metaRow {
+    gap: 8px 14px;
+  }
+
+  .metaText {
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+  }
+
+  .staticRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .kicker span:last-child,
+  .kickerRule,
+  .metaRule,
+  .metaSlot {
+    display: none;
+  }
+
+  .indexBar {
+    gap: 4px;
+  }
+
+  .rail {
+    flex: 1;
+    width: auto;
+  }
+}
+
+@media (max-height: 640px) and (min-width: 961px) {
+  .panel {
+    gap: 8px;
+  }
+
+  .kicker {
+    display: none;
+  }
+
+  .heading {
+    font-size: 1.75rem;
+  }
+
+  .card {
+    max-width: 52svh;
+  }
+
+  .stage {
+    height: 38svh;
+  }
+}

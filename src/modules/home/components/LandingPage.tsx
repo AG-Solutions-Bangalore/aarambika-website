@@ -20,6 +20,7 @@ import { PropertyHighlights } from './PropertyHighlights'
 import { Gallery, PhotoLabel, Picture } from './Views'
 import { Occasions } from './Occasions'
 import { Spaces } from './Spaces'
+import { PerspectiveShowcase } from './perspective/PerspectiveShowcase'
 import type { OpenForm, Selection } from './RequestForm'
 import { headerHeight, jumpTo, useJourney } from './useJourney'
 
@@ -298,7 +299,7 @@ function SitePage({ path }: { path: string }) {
         if (lenis) lenis.scrollTo(target, { offset, duration: 1.65 })
         else jumpTo(target, offset)
       } else jumpTo(target, isTop ? 0 : -headerHeight())
-      const focus = target.querySelector<HTMLElement>('h1,h2') || target
+      const focus = target.matches('[data-perspective]') ? target : target.querySelector<HTMLElement>('h1,h2') || target
       focus.tabIndex = -1
       focus.focus({ preventScroll: true })
     }
@@ -356,6 +357,7 @@ function SitePage({ path }: { path: string }) {
         />
         <PropertyHighlights open={open} />
         <Facts />
+        <PerspectiveShowcase />
         <Spaces roof={roof} refresh={refresh} />
         <Gardens />
         <Occasions open={open} />
