@@ -356,7 +356,7 @@ function SitePage({ path }: { path: string }) {
         />
         <PropertyHighlights open={open} />
         <Facts />
-        <Spaces roof={roof} setRoof={setRoof} open={open} refresh={refresh} />
+        <Spaces roof={roof} refresh={refresh} />
         <Gardens />
         <Occasions open={open} />
         <Dining open={open} />
