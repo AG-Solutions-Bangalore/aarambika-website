@@ -74,19 +74,17 @@ export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof
       if (disposed || document.hidden) return
       const y = window.scrollY
       const vh = window.innerHeight
-      const hh = header.offsetHeight
-
       const nextSolid = !hero || y > geo.solidAt
       if (nextSolid !== solid) {
         solid = nextSolid
         header.toggleAttribute('data-solid', solid)
       }
-      if (reducedMotion || document.querySelector('dialog[open]')) return
+      if (reducedMotion || document.documentElement.classList.contains('is-modal-open')) return
 
       if (rooms && geo.roomsTravel > 1) {
         const top = geo.roomsTop - y
         if (top < vh && top + geo.roomsHeight > 0) {
-          onRoom(clamp((hh - top) / geo.roomsTravel) >= 0.5)
+          onRoom(clamp((header.offsetHeight - top) / geo.roomsTravel) >= 0.5)
         }
       }
       if (dining) {
@@ -100,22 +98,26 @@ export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof
     const request = () => {
       if (!raf) raf = requestAnimationFrame(sync)
     }
-    update.current = () => {
+    const refreshGeometry = () => {
+      cancelAnimationFrame(raf)
       measure()
       sync()
     }
+    update.current = refreshGeometry
 
+    // GSAP handles viewport resizes. Only request an extra refresh when
+    // section dimensions change, not on every mobile toolbar movement.
+    let refreshFrame = 0
     const resize = () => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => {
-        measure()
+      if (refreshFrame) return
+      refreshFrame = requestAnimationFrame(() => {
+        refreshFrame = 0
         ScrollTrigger.refresh()
-        sync()
       })
     }
     const observer = new ResizeObserver(resize)
     for (const el of page.querySelectorAll('main > section, [data-occasion-panel], footer')) observer.observe(el)
-    window.addEventListener('resize', resize)
+    ScrollTrigger.addEventListener('refresh', refreshGeometry)
     window.addEventListener('scroll', request, { passive: true })
     document.fonts.ready.then(() => { if (!disposed) resize() })
     measure()
@@ -124,8 +126,9 @@ export function useJourney(root: RefObject<HTMLDivElement | null>, onRoom: (roof
     return () => {
       disposed = true
       observer.disconnect()
+      cancelAnimationFrame(refreshFrame)
       cancelAnimationFrame(raf)
-      window.removeEventListener('resize', resize)
+      ScrollTrigger.removeEventListener('refresh', refreshGeometry)
       window.removeEventListener('scroll', request)
       dining?.style.removeProperty('--day')
     }

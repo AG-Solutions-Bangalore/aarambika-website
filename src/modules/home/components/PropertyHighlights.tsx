@@ -167,9 +167,9 @@ export function PropertyHighlights({ open }: { open: OpenForm }) {
     const words = (index: number) => select(`[data-heading-layer="${index}"] [data-line]`)
     const details = (index: number) => select(`[data-info="${index}"]`)
     const ornaments = select('[data-dome-backdrop], [data-floral-left], [data-floral-right]')
-    const swap = 0.52
-    const wipe = 0.22
-    const changeover = 0.64
+    const swap = 0.565
+    const wipe = 0.30
+    const changeover = swap + 0.11
     let current = -1
     const timeline = gsap.timeline({
       defaults: { ease: 'none' },
@@ -203,10 +203,10 @@ export function PropertyHighlights({ open }: { open: OpenForm }) {
       // Crisp architectural curtain wipe from photo 01 to photo 02 (no muddy partial-opacity mask).
       .fromTo(select('[data-image-layer="1"]'),
         { clipPath: 'inset(0% 100% 0% 0%)' },
-        { clipPath: 'inset(0% 0% 0% 0%)', duration: wipe, ease: 'power2.inOut' }, swap)
+        { clipPath: 'inset(0% 0% 0% 0%)', duration: wipe, ease: 'sine.inOut' }, swap)
       .fromTo(select('[data-image-inner="1"]'),
         { xPercent: -2.5, scale: 1.06 },
-        { xPercent: 0, scale: 1, duration: wipe, ease: 'power2.out' }, swap)
+        { xPercent: 0, scale: 1, duration: wipe, ease: 'sine.inOut' }, swap)
       // Non-overlapping text swap: 01 exits cleanly before 02 enters.
       .to(words(0), { yPercent: -110, autoAlpha: 0, duration: 0.075, stagger: { amount: 0.03 }, ease: 'power2.in', immediateRender: false }, swap)
       .to(details(0), { yPercent: -36, autoAlpha: 0, duration: 0.09, ease: 'power2.in', immediateRender: false }, swap)

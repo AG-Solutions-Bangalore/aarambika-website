@@ -286,19 +286,26 @@ function SitePage({ path }: { path: string }) {
 
   useEffect(() => {
     if (!home) return
-    function navigate(hash: string) {
+    function navigate(hash: string, animate = false) {
       const target = document.getElementById(hash.substring(1))
       if (!target) return
       setMenu(false)
       const isTop = hash === '#top'
       if (hash === '#spaces') setRoof(false)
-      const lenis = getLenis()
+      let offset = isTop ? 0 : -headerHeight()
       if (hash === '#entrances') {
         const panel = target.querySelector<HTMLElement>('[data-highlights-panel]')
-        const offset = panel ? (target.offsetHeight - panel.offsetHeight) * 0.41 : 0
-        if (lenis) lenis.scrollTo(target, { offset, duration: 1.65 })
-        else jumpTo(target, offset)
-      } else jumpTo(target, isTop ? 0 : -headerHeight())
+        offset = panel ? (target.offsetHeight - panel.offsetHeight) * 0.41 : 0
+      }
+      const lenis = getLenis()
+      if (animate && lenis && hash !== '#main') {
+        const screens = Math.abs(target.getBoundingClientRect().top + offset) / window.innerHeight
+        lenis.scrollTo(target, {
+          offset,
+          duration: Math.min(1.65, 0.45 + Math.sqrt(screens) * 0.32),
+          easing: t => (1 - Math.cos(Math.PI * t)) / 2,
+        })
+      } else jumpTo(target, offset)
       const focus = target.matches('[data-perspective]') ? target : target.querySelector<HTMLElement>('h1,h2') || target
       focus.tabIndex = -1
       focus.focus({ preventScroll: true })
@@ -309,7 +316,7 @@ function SitePage({ path }: { path: string }) {
       if (!link?.hash || link.pathname !== '/' || link.origin !== location.origin) return
       e.preventDefault()
       history.replaceState(null, '', link.hash === '#top' ? '/' : '/' + link.hash)
-      navigate(link.hash)
+      navigate(link.hash, true)
     }
     let live = true
     const initial = location.hash

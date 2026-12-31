@@ -28,7 +28,7 @@ export function useSmoothScroll(disabled: boolean) {
 
     const lenis = new Lenis({
       autoRaf: false,
-      lerp: 0.085,
+      lerp: 0.11,
       smoothWheel: true,
       syncTouch: false,
       anchors: false,
@@ -53,8 +53,8 @@ export function useSmoothScroll(disabled: boolean) {
 
     lenis.on('scroll', onLenisScroll)
     ScrollTrigger.addEventListener('refresh', onRefresh)
-    gsap.ticker.add(tick)
-    gsap.ticker.lagSmoothing(0)
+    // Advance scrolling before GSAP renders the animations for this frame.
+    gsap.ticker.add(tick, false, true)
 
     return () => {
       gsap.ticker.remove(tick)
