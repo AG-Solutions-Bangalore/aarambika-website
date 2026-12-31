@@ -133,7 +133,7 @@ export function Gardens() {
 export function Dining({ open, full = false }: { open: OpenForm; full?: boolean }) {
   const [night, setNight] = useState<boolean | null>(null)
   const Heading = full ? 'h1' : 'h2'
-  return <section id="dining" data-dining-scene data-dark className={clsx(styles.diningScene, sharedStyles.split, sharedStyles.dark)}>
+  return <section id="dining" data-dining-scene data-dark className={clsx(styles.diningScene, sharedStyles.dark)}>
     <div className={styles.diningText} data-dining-text>
       <Heading>Gather around{' '}<br /><em>the table.</em></Heading>
       <p>Share a meal in the open-air pavilion, served from an enclosed vegetarian kitchen.</p>

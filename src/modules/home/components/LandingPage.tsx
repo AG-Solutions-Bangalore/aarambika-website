@@ -20,6 +20,7 @@ import { PropertyHighlights } from './PropertyHighlights'
 import { Gallery, PhotoLabel, Picture } from './Views'
 import { Occasions } from './Occasions'
 import { Spaces } from './Spaces'
+import { PerspectiveShowcase } from './perspective/PerspectiveShowcase'
 import type { OpenForm, Selection } from './RequestForm'
 import { headerHeight, jumpTo, useJourney } from './useJourney'
 
@@ -210,6 +211,10 @@ export default function LandingPage() {
 
 function SitePage({ path }: { path: string }) {
   const home = path === '/'
+  const { loading } = useSiteData()
+  const [initialHash] = useState(() => location.hash)
+  // The events list above Dining changes the scroll distance when its data arrives.
+  const waitingForEvents = initialHash === '#dining' && loading
   const root = useRef<HTMLDivElement>(null)
   const [menu, setMenu] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(formAtPath)
@@ -285,20 +290,27 @@ function SitePage({ path }: { path: string }) {
 
   useEffect(() => {
     if (!home) return
-    function navigate(hash: string) {
+    function navigate(hash: string, animate = false) {
       const target = document.getElementById(hash.substring(1))
       if (!target) return
       setMenu(false)
       const isTop = hash === '#top'
       if (hash === '#spaces') setRoof(false)
-      const lenis = getLenis()
+      let offset = isTop || hash === '#dining' ? 0 : -headerHeight()
       if (hash === '#entrances') {
         const panel = target.querySelector<HTMLElement>('[data-highlights-panel]')
-        const offset = panel ? (target.offsetHeight - panel.offsetHeight) * 0.41 : 0
-        if (lenis) lenis.scrollTo(target, { offset, duration: 1.65 })
-        else jumpTo(target, offset)
-      } else jumpTo(target, isTop ? 0 : -headerHeight())
-      const focus = target.querySelector<HTMLElement>('h1,h2') || target
+        offset = panel ? (target.offsetHeight - panel.offsetHeight) * 0.41 : 0
+      }
+      const lenis = getLenis()
+      if (animate && lenis && hash !== '#main') {
+        const screens = Math.abs(target.getBoundingClientRect().top + offset) / window.innerHeight
+        lenis.scrollTo(target, {
+          offset,
+          duration: Math.min(1.65, 0.45 + Math.sqrt(screens) * 0.32),
+          easing: t => (1 - Math.cos(Math.PI * t)) / 2,
+        })
+      } else jumpTo(target, offset)
+      const focus = target.matches('[data-perspective]') ? target : target.querySelector<HTMLElement>('h1,h2') || target
       focus.tabIndex = -1
       focus.focus({ preventScroll: true })
     }
@@ -308,16 +320,15 @@ function SitePage({ path }: { path: string }) {
       if (!link?.hash || link.pathname !== '/' || link.origin !== location.origin) return
       e.preventDefault()
       history.replaceState(null, '', link.hash === '#top' ? '/' : '/' + link.hash)
-      navigate(link.hash)
+      navigate(link.hash, true)
     }
     let live = true
-    const initial = location.hash
-    if (initial && !formAtPath()) document.fonts.ready.then(() => {
-      if (live && location.hash === initial) { getLenis()?.resize(); navigate(initial) }
+    if (initialHash && !waitingForEvents && !formAtPath()) document.fonts.ready.then(() => {
+      if (live && location.hash === initialHash) { getLenis()?.resize(); navigate(initialHash) }
     })
     document.addEventListener('click', click)
     return () => { live = false; document.removeEventListener('click', click) }
-  }, [home])
+  }, [home, initialHash, waitingForEvents])
 
   const detail = pages[path as keyof typeof pages]
   const [now] = useState(() => Date.now())
@@ -356,7 +367,8 @@ function SitePage({ path }: { path: string }) {
         />
         <PropertyHighlights open={open} />
         <Facts />
-        <Spaces roof={roof} setRoof={setRoof} open={open} refresh={refresh} />
+        <PerspectiveShowcase />
+        <Spaces roof={roof} refresh={refresh} />
         <Gardens />
         <Occasions open={open} />
         <Dining open={open} />

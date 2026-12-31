@@ -134,30 +134,40 @@
 /* ---------- Dining (day / dusk wipe) ---------- */
 
 .diningScene {
-  min-height: 90svh;
-  gap: 0;
-  align-items: stretch;
-  perspective: 1600px;
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 100dvh;
+  padding: calc(var(--header-h) + 24px) var(--gutter) 100px;
   overflow: clip;
+  isolation: isolate;
 }
 
 .diningText {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(64px, 8vw, 112px) var(--gutter);
+  z-index: 2;
+  justify-self: start;
+}
+
+.diningText h1 {
+  font-size: clamp(2.4rem, 4.6vw, 4.2rem);
 }
 
 .diningText p {
   margin-top: 16px;
   max-width: 44ch;
+  color: var(--ivory);
 }
 
-.diningScene figure {
-  position: relative;
-  min-height: 520px;
-  transform-style: preserve-3d;
-  will-change: transform;
+.diningScene figure,
+.diningScene figure::after {
+  position: absolute;
+  inset: 0;
+}
+
+.diningScene figure::after {
+  content: '';
+  background: linear-gradient(90deg, rgba(7, 22, 15, 0.88), rgba(7, 22, 15, 0.68) max(32%, 440px), transparent 85%);
+  pointer-events: none;
 }
 
 .diningScene [data-frame] {
@@ -434,6 +444,14 @@
    The desktop line-break in the location heading is dropped so
    "Find us in Bengaluru." reads as one line wherever it fits. */
 @media (max-width: 700px) {
+  .diningScene {
+    align-items: end;
+  }
+
+  .diningScene figure::after {
+    background: linear-gradient(0deg, rgba(7, 22, 15, 0.96), rgba(7, 22, 15, 0.76) max(36%, 300px), transparent 85%);
+  }
+
   .locationText h2 br {
     display: none;
   }
@@ -465,6 +483,15 @@
 }
 
 @media (max-width: 420px) {
+  .diningScene [data-photo-label] {
+    max-width: 110px;
+    line-height: 1.4;
+  }
+
+  .timeSwitch button {
+    padding-inline: 10px;
+  }
+
   .facts h2 {
     font-size: clamp(1.8rem, 9vw, 2.4rem);
   }

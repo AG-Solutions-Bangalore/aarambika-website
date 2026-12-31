@@ -58,6 +58,54 @@ try {
     assert.equal(back.active, '0', 'Reverse scroll should restore highlight 01')
     assert.equal(back.y0, 0, 'Reverse scroll should restore highlight 01 heading')
     assert.notEqual(back.clip1, 'inset(0%)', 'Reverse scroll should mask highlight 02 image again')
+
+    // Signature spaces opens with two rows of three, then settles on one per stop.
+    const scrollShowcase = fraction => page.locator('#showcase').evaluate((section, q) => {
+      const top = section.getBoundingClientRect().top + scrollY
+      window.scrollTo(0, top + (section.offsetHeight - innerHeight) * q)
+    }, fraction)
+    const showcaseAt = async (fraction, index) => {
+      await scrollShowcase(fraction)
+      await page.waitForFunction(i => {
+        const section = document.querySelector('#showcase')
+        const visible = [...section.querySelectorAll('[data-card]')]
+          .filter(card => getComputedStyle(card).visibility === 'visible')
+        const copy = section.querySelector('[data-copy]')
+        if (i === -1) {
+          const boxes = visible.map(card => card.getBoundingClientRect())
+          return boxes.length === 6 && boxes.every((box, j) =>
+            box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight
+            && (j % 3 === 0 || boxes[j - 1].right < box.left)
+            && (j < 3 || (boxes[j - 3].bottom < box.top && Math.abs(boxes[j - 3].left - box.left) < 1)))
+            && getComputedStyle(copy).opacity === '0'
+        }
+        if (visible.length !== 1 || Number(visible[0].dataset.card) !== i) return false
+        const rect = visible[0].getBoundingClientRect()
+        const heading = copy.querySelector('[data-heading-layer][aria-hidden="false"]')
+        const description = copy.querySelector('[data-desc-layer][aria-hidden="false"]')
+        return Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < 1
+          && heading?.dataset.headingLayer === String(i) && heading.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+          && description?.dataset.descLayer === String(i) && description.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+          && Number(section.dataset.active) === i && getComputedStyle(copy).opacity === '1'
+      }, index, { timeout: 3000 })
+    }
+    await showcaseAt(0, -1)
+    await showcaseAt(0.1, 0)
+    // A second scroll during spring recovery must never clear both captions.
+    await scrollShowcase(0.25)
+    await page.waitForFunction(() => {
+      const section = document.querySelector('#showcase')
+      const card = section.querySelector('[data-card="1"]')
+      const rect = card.getBoundingClientRect()
+      return getComputedStyle(card).visibility === 'visible'
+        && Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < rect.width * 0.1
+    }, null, { timeout: 3000 })
+    assert.equal(await page.locator('#showcase [data-heading-layer="1"]').isVisible(), true)
+    assert.equal(await page.locator('#showcase [data-desc-layer="1"]').isVisible(), true)
+    for (let i = 2; i < 6; i++) await showcaseAt((i + 0.6) / 6, i)
+    await showcaseAt(0.25, 1)
+    await showcaseAt(0, -1)
+
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.waitForTimeout(200)
 

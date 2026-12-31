@@ -4,13 +4,11 @@ import viewsStyles from './Views.module.css'
 import styles from './Spaces.module.css'
 import tourStyles from './Tour.module.css'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, Box, Minus, Plus, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Box, Minus, Plus, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { HALL, ROOF, SITE_META } from '../../../constant/site'
 import { hallCover, type Hall } from '../../../lib/api'
 import { useSiteData } from '../../../context/SiteDataContext'
 import { Dialog, PhotoLabel, Picture } from './Views'
-import { headerHeight, jumpTo } from './useJourney'
-import type { OpenForm } from './RequestForm'
 
 type HallView = {
   title: string
@@ -127,8 +125,8 @@ function Explorer({ index, views, close }: { index: number; views: HallView[]; c
   </Dialog>
 }
 
-export function Spaces({ roof, setRoof, open, refresh }: {
-  roof: boolean; setRoof: (roof: boolean) => void; open: OpenForm; refresh: () => void
+export function Spaces({ roof, refresh }: {
+  roof: boolean; refresh: () => void
 }) {
   const section = useRef<HTMLElement>(null)
   const [explore, setExplore] = useState(false)
@@ -136,13 +134,6 @@ export function Spaces({ roof, setRoof, open, refresh }: {
   const views = useMemo(() => buildHallViews(halls), [halls])
   const activeIndex = Math.min(Number(roof), views.length - 1)
   const current = views[activeIndex]
-  const select = (next: boolean) => {
-    const el = section.current!
-    // Same travel formula as useJourney: height of the section minus the sticky panel.
-    const travel = el.offsetHeight - (el.firstElementChild?.getBoundingClientRect().height ?? 0)
-    if (travel > 1) jumpTo(el, -headerHeight() + (next ? travel : 0))
-    setRoof(next)
-  }
   useLayoutEffect(() => { if (!explore) refresh() }, [roof, explore, refresh, views])
 
   return <section data-rooms data-dark className={clsx(styles.rooms, sharedStyles.dark)} id="spaces" ref={section}>
@@ -153,14 +144,8 @@ export function Spaces({ roof, setRoof, open, refresh }: {
         </div>
       </div>
       <div data-wrap data-room-content className={styles.roomContent}>
-        <div data-sequence className={tourStyles.choices} role="group" aria-label="Choose a space">{views.map((view, i) =>
-          <button key={view.area + view.label} aria-pressed={activeIndex === i} onClick={() => select(i === 1)}>{view.label}</button>)}</div>
         <div aria-live="polite"><h2 key={current.title + activeIndex}>{current.title}</h2>
           <p><span key={current.src} className={tourStyles.selection}>{current.text}</span></p></div>
-        <div data-actions className={sharedStyles.actions}>
-          <a data-btn className={sharedStyles.btn} href={current.href}>View {activeIndex === 1 ? 'rooftop' : 'hall'} <ArrowUpRight /></a>
-          <button data-link className={sharedStyles.link} onClick={() => open(activeIndex === 1 ? { kind: 'enquire', message: "I'd like to ask about the rooftop garden." } : { kind: 'booking', areaId: current.area })}>{activeIndex === 1 ? 'Enquiry' : 'Booking'} <ArrowUpRight /></button>
-        </div>
       </div>
       <button data-link className={clsx(styles.explore, sharedStyles.link)} onClick={() => setExplore(true)}><Box /> Explore view</button>
       <PhotoLabel src={current.src} />

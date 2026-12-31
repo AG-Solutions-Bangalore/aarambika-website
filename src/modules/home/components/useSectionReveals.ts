@@ -3,7 +3,7 @@ import { animate, stagger } from 'animejs'
 import { SplitText } from '../../../lib/gsap'
 
 const targets = [
-  'h2', 'p', 'figure', '[data-actions]', '[data-occasion-image]',
+  'h2', 'p', 'figure:not([data-dining-figure])', '[data-actions]', '[data-occasion-image]',
   '[data-link]:not([data-actions] *)', '[data-btn]:not([data-actions] *)',
   '[data-sequence]', '#invitation > [data-frame]', '[data-tile-media]',
 ].join(',')
@@ -85,7 +85,7 @@ export function useSectionReveals(root: RefObject<HTMLElement | null>, reduced: 
     }
     const elements = page.querySelectorAll<HTMLElement>('main > section:not([data-hero]):not([data-highlights]) :is(' + targets + ')')
     elements.forEach(el => {
-      if (!el.closest('dialog, [hidden]')) observer.observe(el)
+      if (!el.closest('dialog, [hidden], [data-perspective]')) observer.observe(el)
     })
     window.addEventListener('resize', onResize)
     document.fonts.addEventListener('loadingdone', finishAll)
