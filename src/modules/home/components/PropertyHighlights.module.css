@@ -8,21 +8,40 @@
 
 .panel {
   --radius: 36px;
-  --spread-h: clamp(410px, 65dvh, 590px);
+  --portal-radius: clamp(220px, 28vw, 440px) clamp(180px, 24vw, 360px) 0 0 / clamp(260px, 42dvh, 460px) clamp(200px, 32dvh, 340px) 0 0;
   position: sticky;
   top: 0;
-  display: grid;
-  place-items: center;
   height: 100dvh;
-  padding: calc(var(--header-h) + clamp(14px, 2.4dvh, 28px)) var(--gutter) clamp(18px, 3dvh, 36px);
+  padding-top: var(--header-h);
   background:
-    radial-gradient(ellipse 64% 54% at 14% 16%, rgba(230, 211, 174, 0.24) 0%, transparent 64%),
-    radial-gradient(ellipse 58% 54% at 88% 86%, rgba(214, 182, 118, 0.18) 0%, transparent 68%),
+    radial-gradient(ellipse 62% 58% at 18% 22%, rgba(230, 211, 174, 0.24) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 44% at 92% 8%, rgba(214, 182, 118, 0.18) 0%, transparent 68%),
     var(--highlights-surface);
   color: var(--forest);
   overflow: clip;
   pointer-events: auto;
   clip-path: circle(var(--radius) at 50% 100%);
+}
+
+/* ---------- Sweeping open architectural dome behind left copy ---------- */
+
+.domeBackdrop {
+  position: absolute;
+  left: -4vw;
+  bottom: -4px;
+  width: min(50vw, 760px);
+  height: calc(100% - var(--header-h) - 10px);
+  border-radius: 50% 50% 0 0 / 54% 54% 0 0;
+  border: 1px solid rgba(201, 169, 110, 0.26);
+  border-bottom: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 253, 249, 0.62) 0%,
+    rgba(248, 245, 238, 0.22) 66%,
+    rgba(248, 245, 238, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
 }
 
 /* ---------- Soft glowing floral botanical ornaments ---------- */
@@ -31,7 +50,7 @@
   position: absolute;
   pointer-events: none;
   user-select: none;
-  z-index: 0;
+  z-index: 1;
   will-change: transform;
 }
 
@@ -51,14 +70,14 @@
 }
 
 .floralLeft {
-  top: max(0px, calc(var(--header-h) - 14px));
-  left: 0;
-  width: clamp(180px, 20vw, 310px);
+  top: max(0px, calc(var(--header-h) - 18px));
+  left: -10px;
+  width: clamp(160px, 19vw, 290px);
 }
 
 .floralLeft::before {
-  inset: -16% 12% 14% -18%;
-  background: radial-gradient(circle at 42% 36%, rgba(214, 182, 118, 0.36) 0%, rgba(230, 211, 174, 0.14) 44%, transparent 72%);
+  inset: -14% 16% 18% -18%;
+  background: radial-gradient(circle at 42% 36%, rgba(214, 182, 118, 0.34) 0%, rgba(230, 211, 174, 0.14) 44%, transparent 72%);
 }
 
 .floralLeft img {
@@ -66,71 +85,55 @@
   mask-image: radial-gradient(ellipse 92% 90% at 18% 18%, #000 54%, transparent 98%);
 }
 
+/* Mirror the bottom-right ornament vertically so its luminous blooms cascade into the top-right ivory spandrel above the arch. */
 .floralRight {
-  right: 0;
-  bottom: 0;
-  width: clamp(190px, 21vw, 330px);
+  top: max(0px, calc(var(--header-h) - 14px));
+  right: -8px;
+  width: clamp(150px, 16.5vw, 250px);
 }
 
 .floralRight::before {
-  inset: 14% -18% -16% 12%;
-  background: radial-gradient(circle at 60% 62%, rgba(214, 182, 118, 0.32) 0%, rgba(230, 211, 174, 0.14) 46%, transparent 74%);
+  inset: -18% -18% 18% 14%;
+  background: radial-gradient(circle at 60% 34%, rgba(214, 182, 118, 0.34) 0%, rgba(230, 211, 174, 0.14) 44%, transparent 74%);
 }
 
 .floralRight img {
+  transform: scaleY(-1);
   -webkit-mask-image: radial-gradient(ellipse 92% 90% at 84% 84%, #000 54%, transparent 98%);
   mask-image: radial-gradient(ellipse 92% 90% at 84% 84%, #000 54%, transparent 98%);
 }
 
-/* ---------- Main asymmetric editorial spread ---------- */
+/* ---------- Full-bleed asymmetric spread ---------- */
 
 .content {
   position: relative;
   z-index: 2;
-  width: min(1240px, 100%);
-  margin-inline: auto;
+  width: 100%;
+  height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  grid-template-columns: minmax(0, 0.45fr) minmax(0, 0.55fr);
   align-items: stretch;
-  gap: clamp(28px, 4.5vw, 72px);
+  gap: clamp(12px, 2vw, 32px);
 }
 
-/* ---------- Left arched copy alcove ---------- */
-/* Gentle elliptical crown (20% vertical radius) keeps all text strictly inside straight vertical walls. */
+/* ---------- Left open editorial copy column ---------- */
 
-.alcove {
+.copyCol {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: var(--spread-h);
-  padding: clamp(78px, 14%, 118px) clamp(34px, 3.8vw, 60px) clamp(26px, 3.6dvh, 40px);
-  border-radius: 50% 50% 8px 8px / 18% 18% 8px 8px;
-  border: 1px solid rgba(201, 169, 110, 0.36);
-  background: linear-gradient(180deg, rgba(255, 253, 249, 0.78) 0%, rgba(248, 245, 238, 0.32) 78%, rgba(248, 245, 238, 0.12) 100%);
+  justify-content: space-between;
+  height: 100%;
+  padding: clamp(28px, 4.5dvh, 56px) clamp(18px, 2.5vw, 44px) clamp(26px, 3.8dvh, 44px) var(--gutter);
   text-align: left;
 }
 
-.alcove::before {
-  content: '';
-  position: absolute;
-  inset: 7px 7px 7px;
-  border-radius: 50% 50% 4px 4px / 17.5% 17.5% 4px 4px;
-  border: 1px solid rgba(201, 169, 110, 0.14);
-  pointer-events: none;
-}
-
-.alcoveInner {
-  width: 100%;
-  height: 100%;
+.copyBody {
+  margin-block: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-start;
-  gap: clamp(12px, 2dvh, 22px);
-}
-
-.alcoveInner > :first-child {
-  margin-top: auto;
+  gap: clamp(16px, 2.6dvh, 28px);
 }
 
 .layers {
@@ -144,30 +147,11 @@
   align-self: start;
 }
 
-.metaEyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: clamp(10px, 0.72vw, 11px);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  color: var(--gold-ink);
-  white-space: nowrap;
-}
-
-.metaRule {
-  width: 24px;
-  height: 1px;
-  background: var(--champagne);
-  flex: none;
-}
-
 .heading {
-  font-size: clamp(2.1rem, 3.85vw, 4.15rem);
-  line-height: 0.98;
+  font-size: clamp(2.85rem, 5.15vw, 5.2rem);
+  line-height: 0.94;
   color: var(--forest-deep);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.028em;
   font-weight: 400;
 }
 
@@ -183,7 +167,7 @@
 
 .lineInner {
   display: inline-block;
-  padding: 0.04em 0.12em 0.04em 0;
+  padding: 0.03em 0.11em 0.04em 0;
 }
 
 .lineInner em {
@@ -192,10 +176,11 @@
 }
 
 .description {
-  max-width: 38ch;
-  font-size: clamp(13.5px, 1.02vw, 16px);
-  line-height: 1.65;
-  color: var(--ink-soft);
+  max-width: 34ch;
+  font-size: clamp(15px, 1.18vw, 18.5px);
+  line-height: 1.56;
+  color: var(--ink);
+  opacity: 0.86;
 }
 
 /* ---------- Real interactive action controls ---------- */
@@ -204,59 +189,63 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 20px;
-  margin-top: clamp(2px, 0.8dvh, 8px);
+  gap: 14px 24px;
+  margin-top: clamp(4px, 0.8dvh, 10px);
 }
 
 .primaryBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 22px;
+  gap: 11px;
+  min-height: 48px;
+  padding: 0 28px;
   border-radius: 999px;
-  background: var(--forest);
+  background: var(--forest-deep);
   color: var(--ivory);
-  border: 1px solid var(--forest);
-  font-size: 11px;
+  border: 1px solid rgba(201, 169, 110, 0.55);
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   white-space: nowrap;
-  box-shadow: 0 12px 28px -18px rgba(7, 22, 15, 0.65);
+  box-shadow:
+    0 14px 30px -16px rgba(7, 22, 15, 0.65),
+    inset 0 0 0 1px rgba(214, 182, 118, 0.22);
   transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease), translate 0.3s var(--ease), box-shadow 0.3s var(--ease);
 }
 
 .primaryBtn svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   color: var(--champagne-soft);
   transition: transform 0.3s var(--ease);
 }
 
 .primaryBtn:is(:hover, :focus-visible) {
-  background: var(--moss);
-  border-color: var(--moss);
+  background: var(--forest);
+  border-color: var(--champagne);
   translate: 0 -2px;
-  box-shadow: 0 16px 32px -18px rgba(7, 22, 15, 0.72);
+  box-shadow:
+    0 18px 34px -16px rgba(7, 22, 15, 0.72),
+    inset 0 0 0 1px rgba(214, 182, 118, 0.42);
 }
 
 .primaryBtn:is(:hover, :focus-visible) svg {
-  transform: translate(3px, 2px);
+  transform: translateX(4px);
 }
 
 .secondaryBtn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding-inline: 2px 4px;
-  font-size: 11px;
+  gap: 12px;
+  min-height: 48px;
+  padding-inline: 2px 6px;
+  font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--forest);
+  color: var(--forest-deep);
   white-space: nowrap;
   transition: color 0.25s var(--ease);
 }
@@ -264,19 +253,19 @@
 .secondaryIcon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  border: 1px solid rgba(201, 169, 110, 0.72);
-  background: rgba(255, 253, 249, 0.78);
+  border: 1.25px solid rgba(168, 132, 66, 0.78);
+  background: rgba(255, 253, 249, 0.65);
   color: var(--forest-deep);
   flex: none;
   transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease), transform 0.3s var(--ease);
 }
 
 .secondaryIcon svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 
 .secondaryBtn:is(:hover, :focus-visible) {
@@ -289,22 +278,19 @@
   transform: rotate(12deg);
 }
 
-/* ---------- Bottom editorial index & scrub rail ---------- */
+/* ---------- Bottom editorial index bar ---------- */
 
 .indexBar {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 10px 12px;
+  gap: 10px 14px;
   width: 100%;
-  margin-top: auto;
-  padding-top: clamp(12px, 1.8dvh, 18px);
-  border-top: 1px solid rgba(24, 36, 31, 0.11);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--gold-ink);
+  color: var(--forest-deep);
   font-variant-numeric: tabular-nums;
 }
 
@@ -326,8 +312,8 @@
 
 .rail {
   width: clamp(40px, 5vw, 68px);
-  height: 1px;
-  background: rgba(201, 169, 110, 0.28);
+  height: 1.25px;
+  background: rgba(201, 169, 110, 0.32);
   flex: none;
   overflow: hidden;
 }
@@ -341,8 +327,8 @@
 
 .indexSep {
   width: 1px;
-  height: 12px;
-  background: rgba(201, 169, 110, 0.55);
+  height: 13px;
+  background: rgba(118, 91, 39, 0.55);
   flex: none;
 }
 
@@ -358,29 +344,28 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--forest);
+  color: var(--forest-deep);
 }
 
-/* ---------- Right grand arched photo portal ---------- */
+/* ---------- Right full-bleed sculpted arch photo portal ---------- */
 
 .portalWrap {
   position: relative;
+  align-self: end;
   width: 100%;
-  height: var(--spread-h);
-  display: flex;
-  align-items: stretch;
+  height: calc(100% - clamp(20px, 3.5dvh, 40px));
 }
 
 .portalWrap::before {
   content: '';
   position: absolute;
-  inset: -11px 11px 11px -11px;
-  border-radius: clamp(190px, 23vw, 330px) clamp(190px, 23vw, 330px) 14px 14px;
-  border: 1px solid rgba(201, 169, 110, 0.62);
-  border-right-color: rgba(201, 169, 110, 0.16);
-  border-bottom-color: rgba(201, 169, 110, 0.24);
+  inset: -4px 0 0 -6px;
+  border-radius: var(--portal-radius);
+  border: 1.5px solid rgba(186, 146, 76, 0.82);
+  border-right: 0;
+  border-bottom: 0;
   pointer-events: none;
-  z-index: 0;
+  z-index: 3;
 }
 
 .imageViewport {
@@ -388,20 +373,17 @@
   z-index: 1;
   width: 100%;
   height: 100%;
-  border-radius: clamp(180px, 22vw, 320px) clamp(180px, 22vw, 320px) 10px 10px;
+  border-radius: var(--portal-radius);
   overflow: hidden;
   background: var(--ivory-2);
-  box-shadow:
-    0 28px 64px -38px rgba(7, 22, 15, 0.48),
-    inset 0 0 0 1px rgba(201, 169, 110, 0.35);
 }
 
 .imageViewport::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 24%;
-  background: linear-gradient(180deg, transparent 0%, rgba(7, 22, 15, 0.36) 100%);
+  height: 22%;
+  background: linear-gradient(180deg, transparent 0%, rgba(7, 22, 15, 0.34) 100%);
   pointer-events: none;
   z-index: 2;
 }
@@ -413,10 +395,6 @@
   overflow: hidden;
 }
 
-.imageInner[data-image-inner='0'] {
-  mask-image: linear-gradient(to right, rgb(0 0 0 / 38%) var(--edge, -18%), black calc(var(--edge, -18%) + 18%));
-}
-
 .imageInner > :is(img, svg) {
   display: block;
   width: 100%;
@@ -425,48 +403,58 @@
 }
 
 .imageLayer :global([data-photo-label]) {
-  left: 18px;
-  bottom: 18px;
+  left: 22px;
+  bottom: 20px;
   z-index: 3;
 }
 
 /* ---------- Reduced-motion stacked view ---------- */
 
 .staticSection {
-  --spread-h: clamp(410px, 65dvh, 590px);
+  --portal-radius: clamp(220px, 28vw, 440px) clamp(180px, 24vw, 360px) 0 0 / clamp(260px, 42dvh, 460px) clamp(200px, 32dvh, 340px) 0 0;
   position: relative;
+  background: var(--highlights-surface);
+}
+
+.staticRow {
+  position: relative;
+  min-height: 92dvh;
+  padding-top: var(--header-h);
+  display: grid;
   overflow: clip;
-  padding: calc(var(--header-h) + clamp(32px, 5vw, 64px)) var(--gutter) clamp(56px, 7vw, 96px);
   background:
-    radial-gradient(ellipse 64% 54% at 14% 12%, rgba(230, 211, 174, 0.24) 0%, transparent 64%),
-    radial-gradient(ellipse 58% 54% at 88% 90%, rgba(214, 182, 118, 0.18) 0%, transparent 68%),
+    radial-gradient(ellipse 62% 58% at 18% 22%, rgba(230, 211, 174, 0.24) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 44% at 92% 8%, rgba(214, 182, 118, 0.18) 0%, transparent 68%),
     var(--highlights-surface);
 }
 
-.staticSection .content + .content {
-  margin-top: clamp(56px, 7vw, 96px);
+.staticRow + .staticRow {
+  border-top: 1px solid rgba(201, 169, 110, 0.22);
 }
 
-/* ---------- Compact laptops (1024px–1200px) ---------- */
+/* ---------- Compact laptops (961px–1200px) ---------- */
 
 @media (max-width: 1200px) and (min-width: 961px) {
   .content {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(24px, 3vw, 44px);
+    grid-template-columns: minmax(0, 0.47fr) minmax(0, 0.53fr);
   }
 
-  .alcove {
-    padding: clamp(72px, 11dvh, 102px) clamp(26px, 3vw, 42px) 24px;
+  .heading {
+    font-size: clamp(2.45rem, 4.7vw, 3.9rem);
+  }
+
+  .description {
+    font-size: 15px;
   }
 
   .floralLeft {
-    width: clamp(140px, 17vw, 220px);
-    opacity: 0.82;
+    width: clamp(140px, 16vw, 210px);
+    opacity: 0.85;
   }
 
   .floralRight {
-    width: clamp(145px, 18vw, 230px);
-    opacity: 0.82;
+    width: clamp(120px, 14vw, 185px);
+    opacity: 0.85;
   }
 }
 
@@ -474,72 +462,64 @@
 
 @media (max-width: 960px), (orientation: portrait) {
   .panel {
-    --spread-h: min(35dvh, 300px);
+    --portal-radius: clamp(160px, 42vw, 260px) clamp(160px, 42vw, 260px) 8px 8px;
     padding: calc(var(--header-h) + 12px) var(--gutter) max(20px, env(safe-area-inset-bottom));
   }
 
-  .staticSection {
-    --spread-h: min(40dvh, 330px);
+  .domeBackdrop {
+    display: none;
   }
 
   .floralLeft {
     top: calc(var(--header-h) - 10px);
-    left: -10px;
-    width: clamp(130px, 31vw, 215px);
-    opacity: 0.78;
+    left: -12px;
+    width: clamp(120px, 30vw, 210px);
+    opacity: 0.82;
   }
 
   .floralRight {
-    right: -10px;
-    bottom: -6px;
-    width: clamp(135px, 32vw, 220px);
+    top: calc(var(--header-h) - 10px);
+    right: -12px;
+    width: clamp(115px, 28vw, 195px);
     opacity: 0.78;
   }
 
   .content {
     grid-template-columns: 1fr;
     gap: clamp(18px, 2.8dvh, 28px);
-    max-width: 540px;
-    align-items: center;
+    max-width: 560px;
+    height: 100%;
+    margin-inline: auto;
+    align-content: center;
   }
 
   .portalWrap {
     order: -1;
-    max-width: 440px;
-    height: var(--spread-h);
+    align-self: center;
+    max-width: 460px;
+    height: min(37dvh, 320px);
     margin-inline: auto;
   }
 
   .portalWrap::before {
-    inset: -7px 7px 7px -7px;
-    border-radius: 170px 170px 10px 10px;
+    inset: -5px 5px 5px -5px;
+    border-radius: var(--portal-radius);
+    border-right: 1px solid rgba(186, 146, 76, 0.28);
+    border-bottom: 1px solid rgba(186, 146, 76, 0.2);
   }
 
-  .imageViewport {
-    border-radius: 165px 165px 8px 8px;
-  }
-
-  .alcove {
+  .copyCol {
     height: auto;
-    padding: clamp(6px, 1.2dvh, 14px) clamp(4px, 1.5vw, 12px) 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    text-align: center;
-  }
-
-  .alcove::before {
-    display: none;
-  }
-
-  .alcoveInner {
-    height: auto;
+    padding: 0;
     align-items: center;
-    gap: clamp(10px, 1.6dvh, 15px);
+    text-align: center;
+    gap: clamp(12px, 2dvh, 20px);
   }
 
-  .alcoveInner > :first-child {
-    margin-top: 0;
+  .copyBody {
+    margin-block: 0;
+    align-items: center;
+    gap: clamp(10px, 1.5dvh, 14px);
   }
 
   .layers > * {
@@ -548,7 +528,7 @@
   }
 
   .heading {
-    font-size: clamp(2.05rem, 8.2vw, 3.05rem);
+    font-size: clamp(2.2rem, 8.8vw, 3.35rem);
   }
 
   .lineInner {
@@ -557,9 +537,9 @@
 
   .description {
     margin-inline: auto;
-    max-width: 42ch;
-    font-size: clamp(13px, 3.4vw, 15px);
-    line-height: 1.55;
+    max-width: 38ch;
+    font-size: clamp(13.5px, 3.5vw, 15.5px);
+    line-height: 1.52;
     text-align: center;
     text-wrap: balance;
   }
@@ -571,35 +551,44 @@
   }
 
   .primaryBtn {
-    min-height: 42px;
-    padding: 0 20px;
-    font-size: 10.5px;
+    min-height: 44px;
+    padding: 0 22px;
+    font-size: 11px;
   }
 
   .secondaryBtn {
-    min-height: 42px;
-    font-size: 10.5px;
+    min-height: 44px;
+    font-size: 11px;
   }
 
   .secondaryIcon {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
   }
 
   .indexBar {
     justify-content: center;
-    margin-top: clamp(8px, 1.4dvh, 14px);
-    padding-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(24, 36, 31, 0.1);
   }
 
   .indexLabelSlot {
     flex: 0 1 auto;
   }
+
+  .staticRow {
+    min-height: auto;
+    padding: calc(var(--header-h) + 28px) var(--gutter) 52px;
+  }
+
+  .staticSection {
+    --portal-radius: clamp(160px, 42vw, 260px) clamp(160px, 42vw, 260px) 8px 8px;
+  }
 }
 
 @media (max-width: 440px) {
-  .panel {
-    --spread-h: min(31dvh, 236px);
+  .portalWrap {
+    height: min(33dvh, 250px);
   }
 
   .indexSep,
@@ -614,12 +603,12 @@
 }
 
 @media (max-height: 700px) and (max-width: 960px) {
-  .panel {
-    --spread-h: 28dvh;
+  .portalWrap {
+    height: 29dvh;
   }
 
   .heading {
-    font-size: clamp(1.8rem, 7.6vw, 2.45rem);
+    font-size: clamp(1.9rem, 7.6vw, 2.6rem);
   }
 
   .description {
@@ -630,33 +619,31 @@
 
 @media (max-height: 540px) and (orientation: landscape) {
   .panel {
-    --spread-h: 72dvh;
+    --portal-radius: 180px 160px 0 0;
   }
 
   .content {
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
+    grid-template-columns: 0.48fr 0.52fr;
     max-width: 100%;
-    align-items: stretch;
+    gap: 16px;
   }
 
   .portalWrap {
     order: 0;
+    align-self: end;
+    height: calc(100% - 14px);
+    max-width: none;
   }
 
-  .alcove {
-    height: var(--spread-h);
-    padding: 46px 24px 14px;
-    border: 1px solid rgba(201, 169, 110, 0.34);
-    border-radius: 50% 50% 6px 6px / 18% 18% 6px 6px;
+  .copyCol {
+    height: 100%;
+    padding: 18px 16px 14px var(--gutter);
+    align-items: flex-start;
     text-align: left;
   }
 
-  .alcove::before {
-    display: block;
-  }
-
-  .alcoveInner {
+  .copyBody {
+    margin-block: auto;
     align-items: flex-start;
     gap: 8px;
   }
@@ -667,18 +654,18 @@
   }
 
   .heading {
-    font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+    font-size: clamp(1.9rem, 3.8vw, 2.75rem);
   }
 
   .description {
     margin-inline: 0;
-    font-size: 12.5px;
-    line-height: 1.45;
+    font-size: 13px;
     text-align: left;
   }
 
   .indexBar {
-    margin-top: auto;
-    padding-top: 8px;
+    justify-content: flex-start;
+    border-top: 0;
+    padding-top: 0;
   }
 }
