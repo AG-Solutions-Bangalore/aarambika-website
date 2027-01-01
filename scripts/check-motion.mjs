@@ -5,6 +5,101 @@ import { preview } from 'vite'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
 const baseURL = server.resolvedUrls.local[0]
+
+async function checkAmenities(page, width) {
+  const section = page.locator('#amenities')
+  const map = section.locator('#facility-map')
+  const clouds = map.locator('[data-clouds]')
+  const scroll = async fraction => {
+    await section.evaluate((track, progress) => {
+      const panel = track.querySelector('[data-facility-panel]')
+      scrollTo(0, scrollY + track.getBoundingClientRect().top + (track.offsetHeight - panel.offsetHeight) * progress)
+    }, fraction)
+    await page.waitForTimeout(180)
+  }
+  const cloudState = () => clouds.evaluate(layer => {
+    const dx = name => {
+      const bank = layer.querySelector('[data-cloud="' + name + '"]')
+      return new DOMMatrix(getComputedStyle(bank).transform).m41
+    }
+    return { opacity: Number(getComputedStyle(layer).opacity), back: dx('back'), front: dx('front-left') }
+  })
+  const checkPin = async id => {
+    await page.waitForFunction(id => {
+      const pin = document.querySelector('#amenities [aria-pressed="true"]')
+      if (pin?.dataset.pin !== id) return false
+      const rect = pin.getBoundingClientRect()
+      const top = document.querySelector('[data-facility-panel]').getBoundingClientRect().top
+      return Math.abs(top) < 1 && rect.left >= 0 && rect.right <= innerWidth
+        && rect.top > document.querySelector('header').offsetHeight && rect.bottom < innerHeight
+        && pin.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
+    }, id, { timeout: 3500 })
+  }
+  const snapshot = async name => {
+    if (process.env.MOTION_SNAPSHOTS) {
+      await page.waitForTimeout(800)
+      await page.screenshot({ path: `artifacts/amenities-${width}-${name}.png` })
+    }
+  }
+  assert.equal(await section.locator('[data-route], [data-percent], #facility-progress').count(), 0)
+  assert.equal(await map.locator('[data-pin]').count(), 4)
+  if (await page.locator('[data-journey]').count()) {
+    await scroll(-0.2)
+    await snapshot('transition')
+  }
+  await scroll(0)
+  await snapshot('entry')
+  await clouds.evaluate(async layer => {
+    const bank = layer.querySelector('[data-cloud="back"]')
+    const texture = new Image()
+    texture.src = getComputedStyle(bank, '::before').backgroundImage.slice(5, -2)
+    await texture.decode()
+  })
+  assert.equal((await cloudState()).opacity, 1)
+  assert.equal(await map.evaluate(el => el.inert), true)
+  await scroll(0.2)
+  const half = await cloudState()
+  assert.ok(half.opacity > 0 && half.opacity < 1, 'Clouds fade gradually')
+  assert.ok(half.back > 0 && -half.front > half.back * 2, 'Foreground moves out faster')
+  const bounds = await map.boundingBox()
+  assert.ok(Math.abs(bounds.y) < 1 && bounds.height === page.viewportSize().height, 'Aerial view stays full screen')
+  await snapshot('reveal')
+  await scroll(0.475)
+  assert.equal((await cloudState()).opacity, 0)
+  assert.equal(await map.evaluate(el => el.inert), false)
+  await checkPin('parking')
+  await snapshot('parking')
+  await map.getByRole('button', { name: 'Next facility' }).click({ timeout: 3000 })
+  await checkPin('green-rooms')
+  if (width >= 1200) {
+    await map.getByRole('button', { name: 'Show Parking' }).click({ timeout: 3000 })
+    await checkPin('parking')
+  }
+  await scroll(0.93)
+  await checkPin('pergola')
+  await scroll(0.775)
+  await checkPin('restrooms')
+  await snapshot('restrooms')
+  const overlap = await map.evaluate(figure => {
+    const title = document.createRange()
+    title.selectNodeContents(figure.querySelector('h3'))
+    return [...figure.querySelectorAll('[data-pin]')].some(pin => {
+      const rect = pin.getBoundingClientRect()
+      return [...title.getClientRects()].some(line => rect.left < line.right && rect.right > line.left
+        && rect.top < line.bottom && rect.bottom > line.top)
+    })
+  })
+  assert.equal(overlap, false, 'Facility names should clear every visible pin')
+  await scroll(0.2)
+  const reversed = await cloudState()
+  assert.ok(Math.abs(reversed.opacity - half.opacity) < 0.01 && Math.abs(reversed.front - half.front) < 1,
+    'Reverse scroll restores cloud density and position')
+  await scroll(0)
+  assert.equal((await cloudState()).opacity, 1)
+  await scroll(0.475)
+  await checkPin('parking')
+}
+
 let browser
 try {
   browser = await chromium.launch(process.env.CHROME_PATH
@@ -21,6 +116,7 @@ try {
     await page.waitForSelector('[data-loading=false]')
     await page.waitForLoadState('networkidle').catch(() => {})
     await page.evaluate(() => document.fonts.ready)
+    await checkAmenities(page, width)
     // Property Highlights: pinned story switches from entrance 01 to 02 and reverses.
     const storyAt = async fraction => {
       await page.evaluate(q => {
@@ -144,21 +240,60 @@ try {
       }
     }
     await page.goto('/about')
+    await page.waitForLoadState('networkidle')
     await page.evaluate(() => document.fonts.ready)
     const dark = () => page.evaluate(() => {
-      const letters = [...document.querySelectorAll('main p span span')]
-      const ink = getComputedStyle(document.querySelector('main p')).color
+      const story = document.querySelector('[data-story-copy]')
+      const letters = [...story.querySelectorAll('[data-story-word]')]
+      const ink = getComputedStyle(story.querySelector('p:last-of-type')).color
       return letters.filter(letter => getComputedStyle(letter).color === ink).length / letters.length
     })
     assert.equal(await dark(), 0)
-    await page.evaluate(() => window.scrollTo(0, innerHeight))
-    await page.waitForTimeout(250)
+    await page.evaluate(() => {
+      const story = document.querySelector('[data-story-copy]')
+      window.scrollTo(0, story.getBoundingClientRect().top + scrollY - innerHeight * 0.12)
+    })
+    await page.waitForFunction(() => {
+      const story = document.querySelector('[data-story-copy]')
+      const words = [...story.querySelectorAll('[data-story-word]')]
+      const ink = getComputedStyle(story.querySelector('p:last-of-type')).color
+      return words.every(word => getComputedStyle(word).color === ink)
+    }, null, { timeout: 4000 })
     assert.equal(await dark(), 1)
     await page.evaluate(() => window.scrollTo(0, 0))
-    await page.waitForTimeout(250)
+    await page.waitForFunction(() => {
+      const story = document.querySelector('[data-story-copy]')
+      const words = [...story.querySelectorAll('[data-story-word]')]
+      const ink = getComputedStyle(story.querySelector('p:last-of-type')).color
+      return words.every(word => getComputedStyle(word).color !== ink)
+    }, null, { timeout: 4000 })
     assert.equal(await dark(), 0)
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.locator('main p span').first().waitFor({ state: 'detached' })
+    await page.waitForFunction(() => {
+      const story = document.querySelector('[data-story-copy]')
+      const words = [...story.querySelectorAll('[data-story-word]')]
+      const ink = getComputedStyle(story.querySelector('p:last-of-type')).color
+      return words.every(word => getComputedStyle(word).color === ink)
+    }, null, { timeout: 3000 })
+    assert.equal(await dark(), 1)
+    await page.goto('/amenities#green-rooms')
+    const amenities = page.locator('#amenities')
+    await amenities.locator('[data-pin="green-rooms"][aria-pressed="true"]').waitFor({ timeout: 3000 })
+    assert.equal(await page.title(), 'Amenities | Aarambika')
+    assert.equal(await amenities.locator('[data-facility-panel]').evaluate(el => getComputedStyle(el).position), 'relative')
+    assert.equal(await amenities.locator('[data-clouds]').isVisible(), false)
+    // On portrait screens the aerial view pans to the selected point.
+    await amenities.getByRole('button', { name: width < 1000 ? 'Previous facility' : 'Show Parking' }).click({ timeout: 3000 })
+    assert.equal(await amenities.locator('figcaption h3').innerText(), 'Parking')
+    if (width !== 900) {
+      const viewport = width === 390 ? { width: 844, height: 390 } : { width: 1898, height: 864 }
+      await page.setViewportSize(viewport)
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await page.goto('/amenities#pergola')
+      await amenities.locator('[data-pin="pergola"][aria-pressed="true"]').waitFor({ timeout: 3000 })
+      await page.evaluate(() => document.fonts.ready)
+      await checkAmenities(page, viewport.width)
+    }
     assert.deepEqual(errors, [])
     await page.close()
     console.log('Motion checks passed at', width, 'px')

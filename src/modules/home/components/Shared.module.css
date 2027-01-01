@@ -134,7 +134,7 @@
 .dark .btn,
 .journey > header:not([data-solid]) .btn {
   background: var(--champagne);
-  color: var(--forest-deep);
+  color: var(--ivory);
   border-color: var(--champagne);
 }
 

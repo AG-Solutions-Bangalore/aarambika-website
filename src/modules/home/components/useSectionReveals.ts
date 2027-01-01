@@ -85,7 +85,7 @@ export function useSectionReveals(root: RefObject<HTMLElement | null>, reduced: 
     }
     const elements = page.querySelectorAll<HTMLElement>('main > section:not([data-hero]):not([data-highlights]) :is(' + targets + ')')
     elements.forEach(el => {
-      if (!el.closest('dialog, [hidden], [data-perspective]')) observer.observe(el)
+      if (!el.closest('dialog, [hidden], [data-perspective], #amenities')) observer.observe(el)
     })
     window.addEventListener('resize', onResize)
     document.fonts.addEventListener('loadingdone', finishAll)

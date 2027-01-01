@@ -32,7 +32,12 @@ function validatePhone(phone: string) {
     && (!compact.startsWith('+91') || /^\+91\d{10}$/.test(compact))
 }
 
-export function RequestForm({ selection, close, source }: { selection: Selection; close: () => void; source: string }) {
+type RequestProps = { selection: Selection; source: string } & (
+  | { inline: true; close?: never }
+  | { inline?: false; close: () => void }
+)
+
+export function RequestForm({ selection, close, source, inline }: RequestProps) {
   const { kind } = selection
   const booking = kind === 'booking'
   const { functions, halls } = useSiteData()
@@ -166,17 +171,13 @@ export function RequestForm({ selection, close, source }: { selection: Selection
     }
   }
 
-  return <Dialog label={booking ? 'Booking request' : 'Enquiry'} close={close} className={styles.request}>
-    <button className={clsx(sharedStyles.close, sharedStyles.circle)} aria-label="Close form" onClick={close}><X /></button>
-    <div className={styles.requestArt}>
-      <Picture src={booking ? '/images/celebration-wedding.jpg' : '/images/arrival-gate.jpg'} alt="" />
-      <small>Concept render</small>
-    </div>
-    <div className={styles.requestBody} data-lenis-prevent>
+  const body = (
+    <div className={styles.requestBody} data-lenis-prevent={!inline || undefined}>
       {state === 'sent' ? <div data-confirmation className={styles.confirmation} tabIndex={-1} role="status">
         <Check size={34}/><h2>Thank you.</h2>
         <p>{booking ? 'We received your request and will call to check your date.' : 'Our team will call you back.'}</p>
-        <button data-btn className={sharedStyles.btn} onClick={close}>Back to Aarambika</button>
+        {inline ? <a data-btn className={sharedStyles.btn} href="/">Back to Aarambika</a>
+          : <button data-btn className={sharedStyles.btn} onClick={close}>Back to Aarambika</button>}
       </div> : <>
         <h2>{booking ? 'Booking request' : 'Make an enquiry'}</h2>
         <p>{booking ? 'Tell us about your celebration.' : 'Leave a message so we can call you back.'} Required fields are marked *.</p>
@@ -237,5 +238,15 @@ export function RequestForm({ selection, close, source }: { selection: Selection
         </form>
       </>}
     </div>
+  )
+  if (inline) return body
+
+  return <Dialog label={booking ? 'Booking request' : 'Enquiry'} close={close} className={styles.request}>
+    <button className={clsx(sharedStyles.close, sharedStyles.circle)} aria-label="Close form" onClick={close}><X /></button>
+    <div className={styles.requestArt}>
+      <Picture src={booking ? '/images/celebration-wedding.jpg' : '/images/arrival-gate.jpg'} alt="" />
+      <small>Concept render</small>
+    </div>
+    {body}
   </Dialog>
 }

@@ -5,10 +5,9 @@ import styles from './Tour.module.css'
 import { Facade } from './CinematicHome'
 import { animate } from 'animejs'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrowDownRight, ArrowUpRight, Plus, Sun, Moon, MapPin, Phone, Mail } from 'lucide-react'
-import { useSiteData } from '../../../context/SiteDataContext'
-import { DAY, ENTRANCES, FACADE, FACILITIES, FOUNTAIN, GATE, NIGHT, OVERVIEW, SITE_META } from '../../../constant/site'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowDownRight, ArrowUpRight, Sun, Moon } from 'lucide-react'
+import { DAY, FACADE, FOUNTAIN, NIGHT } from '../../../constant/site'
 import type { IntroPhase } from '../../../lib/scroll'
 
 import { Picture, PhotoLabel } from './Views'
@@ -139,7 +138,6 @@ export function Dining({ open, full = false }: { open: OpenForm; full?: boolean 
       <p>Share a meal in the open-air pavilion, served from an enclosed vegetarian kitchen.</p>
       {full && <p>Separate areas for preparation, storage, cooking and washing support the service counter. Ask the team about dining arrangements for your event.</p>}
       <div data-actions className={sharedStyles.actions}>
-        {!full && <a href="/dining" data-btn className={sharedStyles.btn}>Explore dining <ArrowUpRight /></a>}
         <button data-link className={sharedStyles.link} onClick={() => open({ kind: 'enquire', message: 'Could you tell me about catering at Aarambika?' })}>Ask about catering <ArrowUpRight /></button>
       </div>
     </div>
@@ -149,51 +147,6 @@ export function Dining({ open, full = false }: { open: OpenForm; full?: boolean 
       <div className={styles.timeSwitch}><button aria-pressed={night === false} onClick={() => setNight(false)}><Sun /> Day</button><button aria-pressed={night === true} onClick={() => setNight(true)}><Moon /> Dusk</button></div>
       <PhotoLabel src={DAY} />
     </figure>
-  </section>
-}
-
-export function Amenities({ full = false }: { full?: boolean }) {
-  const [active, setActive] = useState(() => FACILITIES.find(item => '#' + item.id === location.hash) || FACILITIES[0])
-  const Heading = full ? 'h1' : 'h2'
-  return <section data-wrap className={clsx(sharedStyles.wrap, sharedStyles.section, sharedStyles.split, styles.facilities)} id="amenities">
-    <figure data-facility-figure>
-      <div className={styles.facilityStage} data-facility-stage>
-        <Picture src={OVERVIEW} alt="Illustrative view of the grounds" />
-        {FACILITIES.map((item, index) => <button style={{ left: item.x + '%', top: item.y + '%', '--i': index } as CSSProperties} key={item.id} aria-pressed={item === active} aria-label={'Show ' + item.label} className={styles.marker} onClick={() => setActive(item)}><Plus /></button>)}
-      </div>
-      <PhotoLabel src={OVERVIEW} />
-    </figure>
-    <div>
-      <Heading>Guest <em>facilities</em></Heading>
-      <div data-sequence className={styles.facilityList}>{FACILITIES.map(item => <button key={item.id} aria-pressed={active === item} onClick={() => setActive(item)}>{item.label}</button>)}</div>
-      <p aria-live="polite"><span key={active.id} className={styles.selection}>{active.summary}</span></p>
-      <a data-link className={sharedStyles.link} href={full ? '/contact' : '/amenities'}>{full ? 'Plan a visit' : 'View all amenities'} <ArrowUpRight /></a>
-    </div>
-  </section>
-}
-
-export function Location({ open, full = false }: { open: OpenForm; full?: boolean }) {
-  const Heading = full ? 'h1' : 'h2'
-  const { company } = useSiteData()
-  const phone = company?.company_mobile_no || company?.company_landline_no || ''
-  const phoneHref = phone.replace(/[^\d+]/g, '')
-  const email = company?.company_email || ''
-  return <section data-dark className={clsx(styles.location, sharedStyles.split, sharedStyles.dark)} id="location">
-    <div className={styles.locationText} data-location-text>
-      <Heading>Find us in{' '}<br /><em>Bengaluru.</em></Heading>
-      <p>Choose an entrance and our team will share directions for your visit.</p>
-      {(company?.company_address || phone || email) && <address className={styles.locationContact}>
-        {company?.company_address && <span><MapPin size={15} aria-hidden="true" />{company.company_address}</span>}
-        {phone && <a href={'tel:' + phoneHref}><Phone size={15} aria-hidden="true" />{phone}{company?.company_landline_no && company.company_landline_no !== phone ? ' / ' + company.company_landline_no : ''}</a>}
-        {email && <a href={'mailto:' + email}><Mail size={15} aria-hidden="true" />{email}</a>}
-      </address>}
-      <div data-sequence>{ENTRANCES.map(entry => <button className={styles.approach} key={entry.id} onClick={() => open({ kind: 'enquire', message: entry.prefill })}>
-        <span>{entry.label}</span><span>Ask for directions <ArrowUpRight /></span>
-      </button>)}
-      </div>
-      <button data-btn className={sharedStyles.btn} onClick={() => open({ kind: 'enquire', message: SITE_META.announcementPrefill })}>Request a visit <ArrowUpRight /></button>
-    </div>
-    <figure data-location-figure><div data-frame data-drift className={sharedStyles.frame}><Picture src={GATE} alt="The timber gate at sunset" /></div><PhotoLabel src={GATE} /></figure>
   </section>
 }
 

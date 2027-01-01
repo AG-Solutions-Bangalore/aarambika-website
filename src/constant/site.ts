@@ -66,11 +66,14 @@ export const SITE_META = {
 } as const
 
 export const NAV_LINKS = [
-  { label: 'Spaces', href: '#spaces' },
-  { label: 'Celebrations', href: '#celebrations' },
-  { label: 'Dining', href: '#dining' },
-  { label: 'Gallery', href: '#gallery' },
-  { label: 'Location', href: '#location' },
+  { label: 'Home', href: '/' },
+  { label: 'About us', href: '/about' },
+  { label: 'Spaces', href: '/spaces' },
+  { label: 'Celebrations', href: '/#celebrations' },
+  { label: 'Dining', href: '/#dining' },
+  { label: 'Gallery', href: '/gallery' },
+  { label: 'Blogs', href: '/blogs' },
+  { label: 'Contact', href: '/contact' },
 ] as const
 
 export const AREAS: SpaceArea[] = [
@@ -274,7 +277,7 @@ export const GALLERY_ITEMS = [
   photo('reception', '/images/celebration-reception.jpg', 'Celebrations', 'Twilight reception', 'Long tables beneath festoon lights.'),
   photo('corporate', '/images/celebration-corporate.jpg', 'Celebrations', 'Corporate gathering', 'A daytime meeting with a garden outlook.'),
   photo('overview', OVERVIEW, 'Architecture', 'The grounds', 'An illustrative overview of the hall and garden.'),
-  photo('material', '/images/provided-terracotta-weaver.jpg', 'Architecture', 'Timber and terracotta', 'Design reference from Rumahuni Permata Pilar, architect Henny Permatasari.'),
+  photo('entrance', '/images/arrival-gate.jpg', 'Architecture', 'Venue entrance', 'A view of the entrance gate from the approach.'),
 ]
 
 export const GALLERY_CATEGORIES = [
@@ -285,3 +288,5 @@ export const GALLERY_CATEGORIES = [
   'Dining',
   'Celebrations',
 ] as const
+
+export const VENUE_PATHS = ['/about', '/spaces', '/blogs', '/booking', '/gallery', '/contact'] as const

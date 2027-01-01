@@ -5,50 +5,34 @@ import styles from './Spaces.module.css'
 import tourStyles from './Tour.module.css'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Box, Minus, Plus, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react'
-import { HALL, ROOF, SITE_META } from '../../../constant/site'
-import { hallCover, type Hall } from '../../../lib/api'
 import { useSiteData } from '../../../context/SiteDataContext'
+import { buildViews } from './perspective/showcaseViews'
 import { Dialog, PhotoLabel, Picture } from './Views'
 
 type HallView = {
+  id: string
+  number: string
   title: string
   label: string
+  lines: { text: string; em?: boolean }[]
   src: string
-  href: string
+  alt: string
   area: string
   text: string
 }
 
-const fallbackViews: HallView[] = [
-  { title: 'About Aarambika', label: 'Grand Hall', src: HALL, href: '/spaces/hall', area: 'grand-hall',
-    text: "Aarambika is thoughtfully designed as a distinctive destination where nature, elegance and celebration come together. Inspired by Bali's serene beauty, our venue offers a refreshing atmosphere with beautiful architecture, lush greenery and thoughtfully designed spaces for weddings, family gatherings and special occasions." },
-  { title: 'About Aarambika', label: 'Rooftop', src: ROOF, href: '/spaces/roof-garden', area: 'rooftop-garden',
-    text: `Located at ${SITE_META.location}, Aarambika brings together beautiful event spaces, dining experiences and welcoming surroundings in one destination. Whether it's an intimate gathering or a grand celebration, we aim to make every occasion meaningful, comfortable and truly memorable.` },
-]
-
-function buildHallViews(halls: Hall[]): HallView[] {
-  if (!halls.length) return fallbackViews
-  const grand = halls.find(hall => /grand.*(hall|convention)|convention.*hall/i.test(hall.hall))
-    ?? halls.find(hall => /hall/i.test(hall.hall) && !/dining|rooftop/i.test(hall.hall))
-    ?? halls[0]
-  const rooftop = halls.find(hall => /rooftop.*garden/i.test(hall.hall))
-    ?? halls.find(hall => /rooftop|terrace|garden/i.test(hall.hall) && !/dining/i.test(hall.hall))
-    ?? halls.find(hall => hall.id !== grand.id)
-
-  const first: HallView = {
-    ...fallbackViews[0],
-    label: /grand|convention/i.test(grand.hall) ? 'Grand Hall' : grand.hall,
-    src: hallCover(grand, fallbackViews[0].src),
-    area: String(grand.id),
-  }
-  if (!rooftop) return [first, fallbackViews[1]]
-  const second: HallView = {
-    ...fallbackViews[1],
-    label: /rooftop.*garden/i.test(rooftop.hall) ? 'Rooftop' : rooftop.hall,
-    src: hallCover(rooftop, fallbackViews[1].src),
-    area: String(rooftop.id),
-  }
-  return [first, second]
+function buildHallViews(halls: Parameters<typeof buildViews>[0]): HallView[] {
+  return buildViews(halls).map(view => ({
+    id: view.id,
+    number: view.number,
+    title: view.title,
+    label: view.label,
+    lines: view.lines,
+    src: view.src,
+    alt: view.imageAlt,
+    area: view.id,
+    text: view.text,
+  }))
 }
 
 /**
@@ -109,7 +93,7 @@ function Explorer({ index, views, close }: { index: number; views: HallView[]; c
       setAngle(x => clamp(x - e.movementX / 240))
       setTilt(y => clamp(y + e.movementY / 200))
     }}>
-      <div ref={host} key={active + view.src} data-frame className={sharedStyles.frame}><Picture src={view.src} alt={view.title} eager /></div>
+      <div ref={host} key={active + view.src} data-frame className={sharedStyles.frame}><Picture src={view.src} alt={view.alt} eager /></div>
     </div>
     <div className={styles.viewControls}>
       <p>{venuePhoto ? 'Aarambika venue' : 'Concept render'} · Drag to look around</p>
@@ -130,22 +114,41 @@ export function Spaces({ roof, refresh }: {
 }) {
   const section = useRef<HTMLElement>(null)
   const [explore, setExplore] = useState(false)
+  const [picked, setPicked] = useState<{ index: number; roof: boolean } | null>(null)
   const { halls } = useSiteData()
   const views = useMemo(() => buildHallViews(halls), [halls])
-  const activeIndex = Math.min(Number(roof), views.length - 1)
+  // Scrolling switches between the hall and the rooftop garden; the index lets
+  // guests browse all six spaces without leaving the panel. A pick stays active
+  // until the scroll position moves the section into its other half.
+  const chosen = picked && picked.roof === roof ? picked.index : null
+  const activeIndex = Math.min(chosen ?? (roof ? 1 : 0), Math.max(views.length - 1, 0))
   const current = views[activeIndex]
-  useLayoutEffect(() => { if (!explore) refresh() }, [roof, explore, refresh, views])
+  useLayoutEffect(() => { if (!explore) refresh() }, [roof, picked, explore, refresh, views])
 
   return <section data-rooms data-dark className={clsx(styles.rooms, sharedStyles.dark)} id="spaces" ref={section}>
     <div className={styles.roomPanel}>
       <div data-room-visual data-frame className={clsx(styles.roomVisual, sharedStyles.frame)} data-roof={activeIndex === 1}>
         <div className={styles.roomMedia} data-room-media>
-          <Picture key={current.src} src={current.src} alt={current.title} />
+          <Picture key={current.src} src={current.src} alt={current.alt} />
         </div>
       </div>
+      <span key={current.number + activeIndex} className={styles.roomGhost} aria-hidden="true">{current.number}</span>
       <div data-wrap data-room-content className={styles.roomContent}>
-        <div aria-live="polite"><h2 key={current.title + activeIndex}>{current.title}</h2>
-          <p><span key={current.src} className={tourStyles.selection}>{current.text}</span></p></div>
+        <div aria-live="polite"><h2 key={current.title + activeIndex}>
+          <span>{current.lines[0].text}</span><br /><em>{current.lines[1].text}</em>
+        </h2>
+          <p><span key={current.id + activeIndex} className={tourStyles.selection}>{current.text}</span></p></div>
+      </div>
+      <div className={styles.roomTabs} role="group" aria-label="Browse all six spaces">
+        {views.map((view, index) => <button
+          key={view.id}
+          type="button"
+          className={styles.roomTab}
+          aria-pressed={activeIndex === index}
+          onClick={() => setPicked({ index, roof })}
+        >
+          <span>{view.number}</span>{view.label}
+        </button>)}
       </div>
       <button data-link className={clsx(styles.explore, sharedStyles.link)} onClick={() => setExplore(true)}><Box /> Explore view</button>
       <PhotoLabel src={current.src} />
