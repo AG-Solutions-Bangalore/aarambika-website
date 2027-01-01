@@ -138,7 +138,6 @@ export function Dining({ open, full = false }: { open: OpenForm; full?: boolean 
       <p>Share a meal in the open-air pavilion, served from an enclosed vegetarian kitchen.</p>
       {full && <p>Separate areas for preparation, storage, cooking and washing support the service counter. Ask the team about dining arrangements for your event.</p>}
       <div data-actions className={sharedStyles.actions}>
-        {!full && <a href="/dining" data-btn className={sharedStyles.btn}>Explore dining <ArrowUpRight /></a>}
         <button data-link className={sharedStyles.link} onClick={() => open({ kind: 'enquire', message: 'Could you tell me about catering at Aarambika?' })}>Ask about catering <ArrowUpRight /></button>
       </div>
     </div>

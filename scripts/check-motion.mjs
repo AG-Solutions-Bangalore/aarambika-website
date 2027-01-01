@@ -243,19 +243,39 @@ try {
     await page.waitForLoadState('networkidle')
     await page.evaluate(() => document.fonts.ready)
     const dark = () => page.evaluate(() => {
-      const letters = [...document.querySelectorAll('main p span span')]
-      const ink = getComputedStyle(document.querySelector('main p')).color
+      const story = document.querySelector('[data-story-copy]')
+      const letters = [...story.querySelectorAll('[data-story-word]')]
+      const ink = getComputedStyle(story.querySelector('p:last-of-type')).color
       return letters.filter(letter => getComputedStyle(letter).color === ink).length / letters.length
     })
     assert.equal(await dark(), 0)
-    await page.evaluate(() => window.scrollTo(0, innerHeight))
-    await page.waitForTimeout(250)
+    await page.evaluate(() => {
+      const story = document.querySelector('[data-story-copy]')
+      window.scrollTo(0, story.getBoundingClientRect().top + scrollY - innerHeight * 0.12)
+    })
+    await page.waitForFunction(() => {
+      const story = document.querySelector('[data-story-copy]')
+      const words = [...story.querySelectorAll('[data-story-word]')]
+      const ink = getComputedStyle(story.querySelector('p:last-of-type')).color
+      return words.every(word => getComputedStyle(word).color === ink)
+    }, null, { timeout: 4000 })
     assert.equal(await dark(), 1)
     await page.evaluate(() => window.scrollTo(0, 0))
-    await page.waitForTimeout(250)
+    await page.waitForFunction(() => {
+      const story = document.querySelector('[data-story-copy]')
+      const words = [...story.querySelectorAll('[data-story-word]')]
+      const ink = getComputedStyle(story.querySelector('p:last-of-type')).color
+      return words.every(word => getComputedStyle(word).color !== ink)
+    }, null, { timeout: 4000 })
     assert.equal(await dark(), 0)
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.locator('main p span').first().waitFor({ state: 'detached' })
+    await page.waitForFunction(() => {
+      const story = document.querySelector('[data-story-copy]')
+      const words = [...story.querySelectorAll('[data-story-word]')]
+      const ink = getComputedStyle(story.querySelector('p:last-of-type')).color
+      return words.every(word => getComputedStyle(word).color === ink)
+    }, null, { timeout: 3000 })
+    assert.equal(await dark(), 1)
     await page.goto('/amenities#green-rooms')
     const amenities = page.locator('#amenities')
     await amenities.locator('[data-pin="green-rooms"][aria-pressed="true"]').waitFor({ timeout: 3000 })

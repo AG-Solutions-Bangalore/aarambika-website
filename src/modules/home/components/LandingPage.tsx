@@ -12,10 +12,11 @@ import { hallCover, resolveImageUrl, sortByOrder, type SitemapEntry } from '../.
 import { legacyHallMatcher } from '../../../lib/siteContent'
 import { shouldPlayIntro, type IntroPhase } from '../../../lib/scroll'
 import { useSiteData } from '../../../context/SiteDataContext'
-import { SplitText, ScrollTrigger, gsap, useGSAP } from '../../../lib/gsap'
-import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
+import { ScrollTrigger } from '../../../lib/gsap'
 import { getLenis } from '../../../hooks/useSmoothScroll'
 import { VenuePage } from './VenuePage'
+import { AboutPage } from './AboutPage'
+import { SpacesPage } from './SpacesPage'
 import { Actions, Dining, Facts, Gardens, Hero, Invitation } from './Tour'
 import { Amenities } from './Amenities'
 import { PropertyHighlights } from './PropertyHighlights'
@@ -30,7 +31,6 @@ import { headerHeight, jumpTo, useJourney } from './useJourney'
 const RequestForm = lazy(() => import('./RequestForm').then(module => ({ default: module.RequestForm })))
 
 const pages = {
-  '/about': { title: 'About Aarambika', src: FACADE, text: 'Aarambika brings a Bali-inspired convention hall and a rooftop garden together in Bengaluru, Karnataka. From a carved entrance to a shaded dining pavilion, each space has its own part in your day.' },
   '/spaces/hall': { title: 'Grand Convention Hall', src: HALL, areaId: 'grand-hall', text: 'A 30-foot vaulted ceiling rises over the hall. Two private green rooms with attached restrooms give families a place to prepare. The venue accommodates up to 400 guests including dining, subject to confirmation.' },
   '/spaces/roof-garden': { title: 'Rooftop Garden', src: ROOF, areaId: 'rooftop-garden', text: 'An open-air setting for ceremonies and evening gatherings. Select the rooftop garden and rooftop dining separately in your request. The team will confirm seating and dining arrangements.' },
   '/privacy': { title: 'Privacy notice', src: FACADE, text: 'We store the details you send, the request time and the page you came from so the venue team can follow up. Sending a request does not reserve a date. You can use Enquiry to ask about your information or request a correction or deletion.' },
@@ -45,7 +45,7 @@ type FooterLink = { label: string; href?: string; selection?: Selection }
 /** Backend sitemap rows become footer links; only routes this site implements are rendered. */
 const SITEMAP_PAGE_PATHS = new Set([
   'about', 'blogs', 'spaces', 'spaces/hall', 'spaces/roof-garden', 'amenities', 'gallery',
-  'contact', 'celebrations', 'dining', 'privacy',
+  'contact', 'privacy',
 ])
 
 function sitemapLink(entry: SitemapEntry): FooterLink | null {
@@ -97,52 +97,10 @@ function SpaceDetail({ areaId, fallback }: { areaId: string; fallback: { title: 
   </div>
 }
 
-function About({ title, src, text }: typeof pages['/about']) {
-  const track = useRef<HTMLDivElement>(null)
-  const copy = useRef<HTMLParagraphElement>(null)
-  const { reducedMotion } = useMotionPrefs()
-
-  useGSAP(() => {
-    if (reducedMotion) return
-    const paragraph = copy.current!
-    const section = paragraph.closest('section')!
-    const start = () => Math.max(0, paragraph.offsetTop - innerHeight * 0.55)
-    const position = () => section.style.setProperty('--about-top', -start() + 'px')
-    position()
-    const split = SplitText.create(paragraph, { type: 'words,chars', tag: 'span' })
-    gsap.from(split.chars, {
-      color: '#babcb8',
-      duration: 8,
-      stagger: 1,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: track.current,
-        onRefreshInit: position,
-        start,
-        end: () => Math.min(innerHeight, start() + track.current!.offsetHeight - section.offsetHeight),
-        scrub: 0.12,
-      },
-    })
-    return () => {
-      split.revert()
-      section.style.removeProperty('--about-top')
-    }
-  }, { scope: track, dependencies: [reducedMotion], revertOnUpdate: true })
-
-  return <div ref={track} className={styles.aboutTrack}>
-    <section className={clsx(sharedStyles.section, sharedStyles.wrap, sharedStyles.split, styles.detail)}>
-      <figure data-depth data-arch><Picture src={src} alt={title} eager /><PhotoLabel src={src} /></figure>
-      <div><h1>About <em>{SITE_META.brand}</em></h1><p ref={copy}>{text}</p></div>
-    </section>
-  </div>
-}
-
-function Details({ path, open }: { path: string; open: OpenForm }) {
+function Details({ path }: { path: string }) {
   if (path === '/spaces/hall') return <SpaceDetail areaId="grand-hall" fallback={pages['/spaces/hall']} />
   if (path === '/spaces/roof-garden') return <SpaceDetail areaId="rooftop-garden" fallback={pages['/spaces/roof-garden']} />
   if (path === '/amenities') return <Amenities full />
-  if (path === '/celebrations') return <Occasions full open={open} />
-  if (path === '/dining') return <Dining full open={open} />
   const page = pages[path as keyof typeof pages]
   if (!page) return <section data-wrap className={clsx(sharedStyles.wrap, sharedStyles.section)}><h1>Page not found</h1><a href="/" data-link className={sharedStyles.link}>Back to Aarambika</a></section>
   return <section data-wrap className={clsx(sharedStyles.section, sharedStyles.wrap, sharedStyles.split, styles.detail)}>
@@ -176,7 +134,7 @@ function Footer({ open, home, inert = false }: { open: OpenForm; home: boolean; 
             <p>A Bali-inspired convention hall and rooftop garden in {SITE_META.location}.</p>
           </div>
           <div><h3>Venue</h3><a href="/about"><FlipText>About</FlipText></a><a href="/spaces"><FlipText>Spaces</FlipText></a><a href="/spaces/hall"><FlipText>Grand Hall</FlipText></a><a href="/spaces/roof-garden"><FlipText>Rooftop Garden</FlipText></a></div>
-          <div><h3>Explore</h3><a href="/blogs"><FlipText>Blogs</FlipText></a><a href="/celebrations"><FlipText>Celebrations</FlipText></a><a href="/dining"><FlipText>Dining</FlipText></a><a href="/amenities"><FlipText>Amenities</FlipText></a><a href="/gallery"><FlipText>Gallery</FlipText></a><a href="/contact"><FlipText>Contact</FlipText></a></div>
+          <div><h3>Explore</h3><a href="/blogs"><FlipText>Blogs</FlipText></a><a href="/#celebrations"><FlipText>Celebrations</FlipText></a><a href="/#dining"><FlipText>Dining</FlipText></a><a href="/amenities"><FlipText>Amenities</FlipText></a><a href="/gallery"><FlipText>Gallery</FlipText></a><a href="/contact"><FlipText>Contact</FlipText></a></div>
           <div><h3>Quick links</h3>
             {quickLinks.length ? quickLinks.map(link => link.selection
               ? <button key={link.label + link.selection.kind} onClick={() => open(link.selection!)}><FlipText>{link.label}</FlipText></button>
@@ -206,10 +164,21 @@ function isVenuePage(path: string): path is typeof VENUE_PATHS[number] {
   return VENUE_PATHS.some(route => route === path)
 }
 
+const LEGACY_ANCHORS: Record<string, string> = {
+  '/celebrations': '#celebrations',
+  '/dining': '#dining',
+}
+
 export default function LandingPage() {
   const [path] = useState(() => {
     if (history.state?.request) return history.state.source || '/'
-    return formAtPath() ? '/' : location.pathname.replace(/\/$/, '') || '/'
+    const pathname = location.pathname.replace(/\/$/, '') || '/'
+    const anchor = LEGACY_ANCHORS[pathname]
+    if (anchor) {
+      history.replaceState(null, '', '/' + anchor)
+      return '/'
+    }
+    return formAtPath() ? '/' : pathname
   })
   return <SitePage path={path} />
 }
@@ -289,9 +258,10 @@ function SitePage({ path }: { path: string }) {
   }, [menu])
   useLayoutEffect(() => {
     if (!selection) refresh()
+    const title = path === '/about' ? 'About us' : path === '/spaces' ? 'Our spaces' : document.querySelector('h1')?.textContent
     document.title = (selection ? selection.kind === 'booking' ? 'Booking request' : 'Make an enquiry' :
       home ? 'Where Nature Celebrates With You' :
-      path === '/amenities' ? 'Amenities' : document.querySelector('h1')?.textContent) + ' | Aarambika'
+      path === '/amenities' ? 'Amenities' : title) + ' | Aarambika'
   }, [selection, refresh, home, path])
 
   useEffect(() => {
@@ -348,7 +318,7 @@ function SitePage({ path }: { path: string }) {
     <header className={menu ? styles.menuActive : ''} inert={introActive}>
       <a href="/#top" aria-label="Aarambika home"><BrandMark /></a>
       <nav data-lenis-prevent={menu || undefined} id="nav" aria-label="Main navigation">
-        {NAV_LINKS.map(item => <a key={item.href} href={'/' + item.href} aria-current={path === '/' + item.href ? 'page' : undefined}><FlipText>{item.label}</FlipText></a>)}
+        {NAV_LINKS.map(item => <a key={item.href} href={item.href} aria-current={path === item.href ? 'page' : undefined}><FlipText>{item.label}</FlipText></a>)}
         <a className={styles.mobileLink} href="/amenities"><FlipText>Amenities</FlipText></a>
         <a className={styles.mobileLink} href="/booking"><FlipText>Booking</FlipText></a>
         <a className={styles.mobileLink} href="/enquire"><FlipText>Enquiry</FlipText></a>
@@ -383,9 +353,14 @@ function SitePage({ path }: { path: string }) {
 
         <Invitation open={open} />
       </> : isVenuePage(path) ? (
-        <VenuePage path={path} open={open} about={path === '/about' && <About {...pages['/about']} />} />
+        <VenuePage
+          path={path}
+          open={open}
+          about={path === '/about' && <AboutPage open={open} />}
+          spaces={path === '/spaces' && <SpacesPage open={open} />}
+        />
       ) : <>
-        <Details path={path} open={open} />
+        <Details path={path} />
         <div data-wrap className={clsx(sharedStyles.wrap, tourStyles.innerActions, tourStyles.invitation)}><Actions open={open} areaId={detail && 'areaId' in detail ? detail.areaId : undefined} /></div>
       </>}
     </main>

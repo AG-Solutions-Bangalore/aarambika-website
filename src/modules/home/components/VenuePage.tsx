@@ -1,6 +1,6 @@
 import { lazy, Suspense, useRef, type MouseEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
-import { DAY, FOUNTAIN, HALL, ROOF, SITE_META, VENUE_PATHS } from '../../../constant/site'
+import { DAY, FOUNTAIN, SITE_META, VENUE_PATHS } from '../../../constant/site'
 import { useSiteData } from '../../../context/SiteDataContext'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 import { getLenis } from '../../../hooks/useSmoothScroll'
@@ -15,17 +15,6 @@ import styles from './VenuePage.module.css'
 const RequestForm = lazy(() => import('./RequestForm').then(module => ({ default: module.RequestForm })))
 
 type VenuePath = typeof VENUE_PATHS[number]
-
-const spaces = [
-  { title: 'Grand Convention Hall', src: HALL, href: '/spaces/hall',
-    copy: 'A 30-foot timber vault frames the ceremony. Two private green rooms give families space to prepare, and the main dining area is included with the hall.' },
-  { title: 'Rooftop Garden', src: ROOF, href: '/spaces/roof-garden',
-    copy: 'Gather outdoors for vows or an evening reception among the plants. Tell us how many guests you expect so we can suggest a seating layout.' },
-  { title: 'Dining', src: DAY, href: '/dining',
-    copy: 'Choose the main dining area alongside the hall or request rooftop dining separately for a meal under the evening sky.' },
-  { title: 'Garden pergola', src: '/images/pergola-detail.jpg', href: '/amenities#pergola',
-    copy: 'A shaded spot for up to 15 guests. Ask about adding the pergola for a family gathering or a quiet pause between ceremonies.' },
-]
 
 const posts = [
   { title: 'A hall or a garden for your vows?', src: '/images/celebration-wedding.jpg',
@@ -62,7 +51,7 @@ function ContactDetails() {
   </address>
 }
 
-export function VenuePage({ path, open, about }: { path: VenuePath; open: OpenForm; about: ReactNode }) {
+export function VenuePage({ path, open, about, spaces }: { path: VenuePath; open: OpenForm; about: ReactNode; spaces?: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const { reducedMotion } = useMotionPrefs()
   const booking = path === '/booking'
@@ -107,7 +96,6 @@ export function VenuePage({ path, open, about }: { path: VenuePath; open: OpenFo
     }
 
     page.querySelectorAll<HTMLElement>('[data-depth]').forEach((frame, index) => {
-      const firstPhoto = path === '/about' && index === 0
       const section = frame.parentElement!
       gsap.fromTo(frame, {
         transformPerspective: 1400, rotationY: index % 2 ? -9 : 9, rotationX: 5, z: -80,
@@ -115,8 +103,8 @@ export function VenuePage({ path, open, about }: { path: VenuePath; open: OpenFo
         rotationY: 0, rotationX: 0, z: 0, ease: 'sine.inOut', force3D: true,
         scrollTrigger: {
           trigger: section,
-          start: firstPhoto ? 'top top' : 'top 98%',
-          end: firstPhoto ? '+=45%' : 'top 20%', scrub: 0.3,
+          start: 'top 98%',
+          end: 'top 20%', scrub: 0.3,
         },
       })
       // Measure the static section, never the moving or sticky image.
@@ -140,24 +128,13 @@ export function VenuePage({ path, open, about }: { path: VenuePath; open: OpenFo
 
   return <div className={styles.page} ref={root}>
     {about}
+    {spaces}
     {path === '/gallery' && <section data-cover className={styles.album}>
       <div className={shared.wrap + ' ' + styles.albumTitle}>
         <h1>Gallery</h1>
         <a className={shared.link} href="#explore" onClick={explore}>Browse photos <ArrowDown /></a>
       </div>
       <GalleryReel />
-    </section>}
-    {path === '/spaces' && <section data-cover className={styles.estate}>
-      <div data-landscape><Picture src={HALL} alt="Inside the convention hall" eager /></div>
-      <div className={shared.wrap}>
-        <h1>Our <em>spaces</em></h1>
-        <nav aria-label="Explore spaces">
-          {spaces.map((space, index) => <a key={space.href} href={'#space-' + index} onClick={explore}>
-            {space.title} <ArrowDown size={16} />
-          </a>)}
-        </nav>
-      </div>
-      <PhotoLabel src={HALL} />
     </section>}
     {path === '/blogs' && <div className={shared.wrap + ' ' + styles.masthead}>
       <h1>The <em>Journal</em></h1>
@@ -186,19 +163,6 @@ export function VenuePage({ path, open, about }: { path: VenuePath; open: OpenFo
           <RequestForm inline source={path} selection={{ kind: booking ? 'booking' : 'enquire' }} />
         </Suspense>
       </section>}
-      {path === '/about' && <section className={shared.wrap + ' ' + styles.row}>
-        <figure data-depth><Picture src={FOUNTAIN} alt="The garden water court" /><PhotoLabel src={FOUNTAIN} /></figure>
-        <div><h2>From the courtyard <em>to the roof</em></h2>
-          <p>Carved doors open onto a garden walk. Beyond the water court, daylight falls through the hall’s timber arches. Upstairs, the rooftop garden gives guests a place to gather as the sun sets.</p>
-          <a className={shared.link} href="/spaces">Explore our spaces <ArrowUpRight /></a>
-        </div>
-      </section>}
-      {path === '/spaces' && spaces.map((space, index) => <section key={space.href} id={'space-' + index} tabIndex={-1} className={shared.wrap + ' ' + styles.row}>
-        <figure data-depth><Picture src={space.src} alt={space.title} /><PhotoLabel src={space.src} /></figure>
-        <div><h2>{space.title}</h2><p>{space.copy}</p>
-          <a className={shared.link} href={space.href}>Explore {space.title} <ArrowUpRight /></a>
-        </div>
-      </section>)}
       {path === '/blogs' && <div className={shared.wrap + ' ' + styles.journal}>{posts.map(post => <article key={post.title} className={styles.story}>
         <figure data-depth><Picture src={post.src} alt="" /><PhotoLabel src={post.src} /></figure>
         <div><h2>{post.title}</h2><p>{post.copy}</p>
@@ -208,7 +172,7 @@ export function VenuePage({ path, open, about }: { path: VenuePath; open: OpenFo
         </div>
       </article>)}</div>}
     </div>
-    {!form && <div className={styles.end}>
+    {!form && path !== '/about' && path !== '/spaces' && <div className={styles.end}>
       <a className={shared.btn} href="/booking">Book the venue <ArrowUpRight /></a>
       <button className={shared.link} onClick={() => open({ kind: 'enquire', message: SITE_META.announcementPrefill })}>Request a visit <ArrowUpRight /></button>
     </div>}
