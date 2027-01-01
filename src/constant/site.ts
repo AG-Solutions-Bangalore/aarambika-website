@@ -66,11 +66,13 @@ export const SITE_META = {
 } as const
 
 export const NAV_LINKS = [
-  { label: 'Spaces', href: '#spaces' },
-  { label: 'Celebrations', href: '#celebrations' },
-  { label: 'Dining', href: '#dining' },
-  { label: 'Gallery', href: '#gallery' },
-  { label: 'Location', href: '#location' },
+  { label: 'About us', href: 'about' },
+  { label: 'Spaces', href: 'spaces' },
+  { label: 'Celebrations', href: 'celebrations' },
+  { label: 'Dining', href: 'dining' },
+  { label: 'Gallery', href: 'gallery' },
+  { label: 'Blogs', href: 'blogs' },
+  { label: 'Contact', href: 'contact' },
 ] as const
 
 export const AREAS: SpaceArea[] = [
@@ -285,3 +287,5 @@ export const GALLERY_CATEGORIES = [
   'Dining',
   'Celebrations',
 ] as const
+
+export const VENUE_PATHS = ['/about', '/spaces', '/blogs', '/booking', '/gallery', '/contact'] as const

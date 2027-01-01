@@ -1,0 +1,370 @@
+.page {
+  overflow: clip;
+  padding-top: var(--header-h);
+}
+
+.page:has([data-arch]) {
+  padding-top: 0;
+}
+
+.page h1 {
+  font-size: clamp(4rem, 9vw, 9rem);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.page [data-depth], .page figure, .estate, .invite {
+  position: relative;
+  overflow: hidden;
+}
+
+.page [data-depth] {
+  aspect-ratio: 5 / 4;
+}
+
+.page [data-arch] {
+  border-radius: 50% 50% 0 0 / 58% 58% 0 0;
+  aspect-ratio: 1;
+}
+
+.page [data-arch] + div h1 {
+  font-size: clamp(3.5rem, 6.5vw, 7rem);
+}
+
+.page [data-depth] > :first-child,
+.page [data-landscape] > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.page [data-landscape] {
+  position: absolute;
+  inset: 0;
+}
+
+.album, .estate, .visit, .invite {
+  background: var(--forest-deep);
+  color: var(--ivory);
+}
+
+.album {
+  padding-block: clamp(36px, 4vw, 68px) clamp(48px, 6vw, 96px);
+}
+
+.albumTitle, .masthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.albumTitle h1 {
+  font-style: italic;
+}
+
+.strip {
+  display: grid;
+  place-items: center;
+  height: clamp(330px, 51svh, 650px);
+  margin-top: 32px;
+  overflow: clip;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+
+.strip[data-dragging] {
+  cursor: grabbing;
+}
+
+.strip figure {
+  grid-area: 1 / 1;
+  width: 50%;
+  height: 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.strip figure > :first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.controls {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.estate {
+  isolation: isolate;
+  display: flex;
+  align-items: end;
+  min-height: max(560px, 88svh);
+  padding-block: 100px 70px;
+}
+
+.estate [data-landscape], .invite [data-landscape] {
+  z-index: -2;
+}
+
+.estate::before, .invite::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 10%, #07160f52 42%, #07160fea);
+}
+
+.estate em, .visit em {
+  color: var(--champagne);
+}
+
+.estate h1 {
+  font-size: clamp(4rem, 12vw, 13rem);
+}
+
+.estate nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 28px;
+  margin-top: 42px;
+}
+
+.estate nav a {
+  border-top: 1px solid var(--line-dark);
+  padding-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: clamp(12px, 1vw, 16px);
+}
+
+.estate nav a:hover {
+  color: var(--champagne);
+}
+
+.masthead {
+  padding-block: 48px 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+.masthead p {
+  max-width: 28ch;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.journal, .story:first-child {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: clamp(36px, 5vw, 78px);
+}
+
+.journal {
+  padding-block: 48px 88px;
+}
+
+.story:first-child {
+  grid-column: 1 / -1;
+  grid-template-columns: 1.4fr 1fr;
+  padding-bottom: 56px;
+  border-bottom: 1px solid var(--line);
+}
+
+.story:first-child > div {
+  padding-top: 5%;
+}
+
+.story:not(:first-child) h2 {
+  margin-top: 26px;
+  font-size: clamp(2rem, 3.6vw, 3.5rem);
+}
+
+.story [data-depth] {
+  aspect-ratio: 3 / 2;
+}
+
+.visit > div {
+  display: grid;
+  grid-template-columns: 1fr 0.85fr;
+  gap: 6vw;
+  align-items: center;
+  padding-block: clamp(48px, 6vw, 96px);
+}
+
+.visit figure {
+  height: clamp(440px, 66svh, 740px);
+  border-radius: 50% 50% 0 0 / 42% 42% 0 0;
+}
+
+.contact {
+  max-width: 44ch;
+  margin-block: 24px 32px;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+
+.contact a {
+  display: flex;
+  width: fit-content;
+  margin-block: 10px;
+  color: var(--champagne);
+}
+
+.contact p:last-child {
+  padding-top: 20px;
+  border-top: 1px solid var(--line-dark);
+  margin-top: 24px;
+}
+
+.booking {
+  display: grid;
+  grid-template-columns: 45% minmax(0, 1fr);
+  align-items: start;
+}
+
+.invite {
+  isolation: isolate;
+  position: sticky;
+  top: var(--header-h);
+  height: calc(100svh - var(--header-h));
+  display: grid;
+  align-items: end;
+  padding: 0 3vw 10vh;
+}
+
+.invite h1 {
+  font-size: clamp(4rem, 9vw, 10rem);
+  font-style: italic;
+}
+
+.message {
+  max-width: 850px;
+  margin-inline: auto;
+}
+
+.booking > div:last-child, .message > div {
+  padding: clamp(38px, 5vw, 80px) var(--gutter);
+  overflow: visible;
+  min-width: 0;
+}
+
+.content, .row {
+  scroll-margin-top: var(--header-h);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: clamp(28px, 7vw, 110px);
+  padding-block: clamp(40px, 6vw, 100px);
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.row:nth-child(even) figure {
+  order: 1;
+}
+
+.row p, .story p {
+  margin-block: 20px;
+  color: var(--ink-soft);
+  max-width: 49ch;
+  line-height: 1.8;
+}
+
+.story summary {
+  cursor: pointer;
+}
+
+.story summary::after {
+  content: '+';
+  font-size: 18px;
+}
+
+.story details[open] summary::after {
+  content: '−';
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  padding: 48px var(--gutter);
+  background: var(--ivory-2);
+}
+
+@media (max-width: 820px) {
+  .row, .booking, .journal, .story:first-child, .visit > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row:nth-child(even) figure {
+    order: 0;
+  }
+
+  .invite {
+    position: relative;
+    top: auto;
+    height: 35svh;
+    min-height: 230px;
+    padding: 0 var(--gutter) 48px;
+  }
+
+  .page h1 {
+    font-size: clamp(3rem, 16vw, 6rem);
+  }
+
+  .visit figure {
+    height: 75vw;
+  }
+
+  .estate nav {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+
+  .estate nav a {
+    align-items: start;
+  }
+
+  .estate nav svg {
+    flex: none;
+  }
+
+  .strip {
+    height: clamp(240px, 42svh, 420px);
+  }
+
+  .strip figure {
+    width: 78%;
+  }
+
+  .albumTitle, .masthead {
+    flex-wrap: wrap;
+  }
+
+  .journal, .story:first-child {
+    gap: 24px;
+  }
+
+  .story:first-child > div {
+    padding-top: 0;
+  }
+
+  .story:first-child {
+    padding-bottom: 24px;
+  }
+}

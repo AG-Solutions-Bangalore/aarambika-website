@@ -80,18 +80,29 @@ export function Gallery({ full = false }: { full?: boolean }) {
   })
   const photos = useRef<HTMLDivElement>(null)
   const { reducedMotion } = useMotionPrefs()
-  // Tiles rise out of the page in a soft 3D stagger as they enter view.
-  // Rebuilt whenever the filter swaps the tile set.
+  // Keep the full grid tied to scroll in both directions. The home preview
+  // plays a single stagger alongside the rest of the home reveals.
   useGSAP(() => {
     if (reducedMotion || !photos.current) return
     const tiles = Array.from(photos.current.children) as HTMLElement[]
+    if (full) {
+      tiles.forEach(tile => {
+        gsap.fromTo(tile, {
+          y: 32, rotationX: 12, scale: 0.95, transformPerspective: 1100, transformOrigin: '50% 100%',
+        }, {
+          y: 0, rotationX: 0, scale: 1, ease: 'sine.out',
+          scrollTrigger: { trigger: tile, start: 'top bottom', end: 'top 65%', scrub: 0.25 },
+        })
+      })
+      return
+    }
     ScrollTrigger.batch(tiles, {
       start: 'top 92%',
       onEnter: batch => gsap.fromTo(batch,
         { y: 46, rotationX: 14, scale: 0.93, opacity: 0, transformPerspective: 1100, transformOrigin: '50% 100%' },
         { y: 0, rotationX: 0, scale: 1, opacity: 1, duration: 0.85, ease: 'power3.out', stagger: 0.075, overwrite: true, clearProps: 'transform,opacity,perspective,transformOrigin' }),
     })
-  }, { scope: photos, dependencies: [filter, reducedMotion], revertOnUpdate: true })
+  }, { scope: photos, dependencies: [full, filter, reducedMotion], revertOnUpdate: true })
   const [current, setCurrent] = useState<number | null>(null)
   const items = GALLERY_ITEMS.filter(item => filter === 'All' || item.category === filter)
   const go = (step: number) => setCurrent(index => ((index ?? 0) + step + items.length) % items.length)
@@ -101,7 +112,6 @@ export function Gallery({ full = false }: { full?: boolean }) {
     startTransition(() => setFilter(category))
     if (full) history.replaceState(history.state, '', '/gallery?category=' + category.toLowerCase())
   }
-  const Heading = full ? 'h1' : 'h2'
   const touch = useRef(0)
   function tile(item: GalleryItem, index: number) {
     return <ViewTransition key={item.id} name={'tile-' + item.id} share="gallery-tile" update="gallery-tile" enter="gallery-tile" exit="gallery-tile">
@@ -115,7 +125,7 @@ export function Gallery({ full = false }: { full?: boolean }) {
   }
   const visible = full ? items : items.slice(0,6)
   return <section data-wrap className={clsx(sharedStyles.wrap, sharedStyles.section)} id="gallery">
-    <div className={sharedStyles.rowTitle}><Heading>Take a <em>closer look.</em></Heading>
+    <div className={sharedStyles.rowTitle}><h2>Take a <em>closer look.</em></h2>
       {!full && <a data-link className={sharedStyles.link} href={'/gallery?category=' + filter.toLowerCase()}>View gallery <ArrowUpRight/></a>}
     </div>
     <div data-sequence className={styles.filters} role="group" aria-label="Gallery categories">
