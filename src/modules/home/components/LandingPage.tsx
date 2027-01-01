@@ -15,7 +15,8 @@ import { useSiteData } from '../../../context/SiteDataContext'
 import { SplitText, ScrollTrigger, gsap, useGSAP } from '../../../lib/gsap'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 import { getLenis } from '../../../hooks/useSmoothScroll'
-import { Actions, Amenities, Dining, Facts, Gardens, Hero, Invitation } from './Tour'
+import { Actions, Dining, Facts, Gardens, Hero, Invitation } from './Tour'
+import { Amenities } from './Amenities'
 import { PropertyHighlights } from './PropertyHighlights'
 import { Gallery, PhotoLabel, Picture } from './Views'
 import { Occasions } from './Occasions'
@@ -213,7 +214,7 @@ function SitePage({ path }: { path: string }) {
   const { loading } = useSiteData()
   const [initialHash] = useState(() => location.hash)
   // The events list above Dining changes the scroll distance when its data arrives.
-  const waitingForEvents = initialHash === '#dining' && loading
+  const waitingForEvents = (initialHash === '#dining' || initialHash === '#amenities') && loading
   const root = useRef<HTMLDivElement>(null)
   const [menu, setMenu] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(formAtPath)
@@ -284,8 +285,9 @@ function SitePage({ path }: { path: string }) {
   useLayoutEffect(() => {
     if (!selection) refresh()
     document.title = (selection ? selection.kind === 'booking' ? 'Booking request' : 'Make an enquiry' :
-      home ? 'Where Nature Celebrates With You' : document.querySelector('h1')?.textContent) + ' | Aarambika'
-  }, [selection, refresh, home])
+      home ? 'Where Nature Celebrates With You' :
+      path === '/amenities' ? 'Amenities' : document.querySelector('h1')?.textContent) + ' | Aarambika'
+  }, [selection, refresh, home, path])
 
   useEffect(() => {
     if (!home) return
@@ -295,7 +297,7 @@ function SitePage({ path }: { path: string }) {
       setMenu(false)
       const isTop = hash === '#top'
       if (hash === '#spaces') setRoof(false)
-      let offset = isTop || hash === '#dining' ? 0 : -headerHeight()
+      let offset = isTop || hash === '#dining' || hash === '#amenities' ? 0 : -headerHeight()
       if (hash === '#entrances') {
         const panel = target.querySelector<HTMLElement>('[data-highlights-panel]')
         offset = panel ? (target.offsetHeight - panel.offsetHeight) * 0.41 : 0

@@ -170,6 +170,19 @@
   pointer-events: none;
 }
 
+/* Blend into the aerial view without covering the day/dusk controls. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-journey] .diningScene figure::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 18svh;
+    z-index: 1;
+    background: linear-gradient(transparent, var(--ivory) 99%);
+    pointer-events: none;
+  }
+}
+
 .diningScene [data-frame] {
   position: absolute;
   inset: 0;
@@ -215,93 +228,6 @@
 .timeSwitch button[aria-pressed='true'] {
   background: var(--champagne);
   color: var(--forest-deep);
-}
-
-/* ---------- Amenities / Facilities ---------- */
-
-.facilities figure {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--forest);
-}
-
-.facilities figure [data-picture],
-.facilities figure img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* The site plan and the popped markers share one stage so the pins travel
-   with the ground while it drifts. */
-.facilityStage {
-  position: absolute;
-  inset: 0;
-  transform: scale(1.05);
-  will-change: transform;
-}
-
-.facilityStage [data-picture],
-.facilityStage img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  will-change: transform;
-}
-
-.marker {
-  position: absolute;
-  z-index: 3;
-  transform: translate(-50%, -50%);
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(7, 22, 15, 0.82);
-  color: var(--ivory);
-  border: 1px solid var(--champagne);
-}
-
-.marker[aria-pressed='true'] {
-  background: var(--champagne);
-  color: var(--forest-deep);
-}
-
-.marker svg {
-  width: 15px;
-  height: 15px;
-}
-
-.facilityList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 24px 0 18px;
-}
-
-.facilityList button {
-  padding: 10px 16px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-}
-
-.facilityList button[aria-pressed='true'],
-.facilityList button:hover {
-  background: var(--forest);
-  color: var(--ivory);
-  border-color: var(--forest);
-}
-
-.facilities p {
-  margin-bottom: 24px;
-  color: var(--ink-soft);
 }
 
 /* ---------- Location ---------- */
@@ -611,41 +537,10 @@
     animation: settle 760ms var(--ease) both;
   }
 
-  /* Markers pop in from depth once the section is armed and in view.
-     Without JavaScript (or with reduced motion) "data-armed" is never set,
-     so the pins simply stay visible. */
-  .marker {
-    transition: scale 520ms var(--ease) calc(var(--i, 0) * 90ms),
-      opacity 420ms var(--ease) calc(var(--i, 0) * 90ms),
-      background-color 250ms var(--ease), color 250ms var(--ease),
-      border-color 250ms var(--ease);
-  }
-
-  .facilities[data-armed]:not([data-live]) .marker {
-    scale: 0.35;
-    opacity: 0;
-  }
-
-  .facilities[data-armed][data-live] .marker {
-    scale: 1;
-    opacity: 1;
-  }
-
-  .marker[aria-pressed='true']::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border: 1px solid var(--gold-bright);
-    border-radius: 50%;
-    animation: ripple 1.35s ease-out 2 both;
-    pointer-events: none;
-  }
-
-  .marker svg, .approach svg, .facts strong, .timeSwitch svg {
+  .approach svg, .facts strong, .timeSwitch svg {
     transition: transform 450ms var(--ease);
   }
 
-  .marker[aria-pressed='true'] svg { transform: rotate(90deg); }
   .timeSwitch button[aria-pressed='true'] svg { transform: rotate(35deg); }
   .approach:is(:hover, :focus-visible) svg { transform: translate(3px, -3px); }
   .facts a:is(:hover, :focus-visible) strong { transform: translateY(-5px); }
@@ -657,9 +552,4 @@
 
 @keyframes settle {
   from { opacity: 0.4; }
-}
-
-@keyframes ripple {
-  from { opacity: 0.9; scale: 1; }
-  to { opacity: 0; scale: 2; }
 }

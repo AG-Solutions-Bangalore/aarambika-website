@@ -1,5 +1,5 @@
 import { type RefObject } from 'react'
-import { gsap, ScrollTrigger, useGSAP } from '../../../lib/gsap'
+import { gsap, useGSAP } from '../../../lib/gsap'
 
 const MOTION = '(prefers-reduced-motion: no-preference)'
 const DESKTOP = '(min-width: 961px)'
@@ -16,7 +16,7 @@ const MOBILE = '(max-width: 960px)'
  *   Gardens     — picture cards swing inward from opposite sides with inner parallax
  *   Celebrations— horizontal rail + per-card coverflow tilt (in Occasions.tsx)
  *   Dining      — copy tracks sideways over the full-screen pavilion
- *   Amenities   — ground-plan image drifts inside its frame, markers pop by depth
+ *   Amenities   — cloud parallax over the aerial view (in Amenities.tsx)
  *   Gallery     – staggered 3D tile rise (in Views.tsx)
  *   Location    — the gate panel turns in from the left, copy counter-tracks
  *   Invitation  — full-bleed frame parallax + copy lifting in depth
@@ -128,24 +128,6 @@ export function useCinematics(root: RefObject<HTMLDivElement | null>) {
         const tl = gsap.timeline({ scrollTrigger: scrub(dining) })
         if (text) tl.fromTo(text, { x: lite ? -22 : -56 }, { x: 0, duration: 0.42, ease: 'power2.out' }, 0)
           .to(text, { x: lite ? 8 : 20, duration: 0.5, ease: 'power1.in' }, 0.5)
-      }
-
-      // ---------- 7. Amenities: image drifts inside its frame, markers pop by depth ----------
-      const amenities = page.querySelector('#amenities')
-      if (amenities) {
-        const picture = one(amenities, '[data-facility-stage] [data-picture], [data-facility-stage] img')
-        if (picture) {
-          gsap.fromTo(picture, { yPercent: -5, scale: 1.14 }, { yPercent: 5, scale: 1.14, ease: 'none', scrollTrigger: scrub(amenities) })
-        }
-        // Markers only start hidden once JS arms the section; `data-live` then
-        // pops them in with a per-index stagger while the section is in view.
-        amenities.setAttribute('data-armed', '')
-        ScrollTrigger.create({
-          trigger: amenities,
-          start: 'top 78%',
-          end: 'bottom top',
-          onToggle: self => amenities.toggleAttribute('data-live', self.isActive),
-        })
       }
 
       // ---------- 8. Location: the gate panel turns in from the left ----------

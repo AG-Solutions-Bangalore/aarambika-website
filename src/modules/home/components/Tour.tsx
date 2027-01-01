@@ -5,10 +5,9 @@ import styles from './Tour.module.css'
 import { Facade } from './CinematicHome'
 import { animate } from 'animejs'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrowDownRight, ArrowUpRight, Plus, Sun, Moon, MapPin, Phone, Mail } from 'lucide-react'
-import { useSiteData } from '../../../context/SiteDataContext'
-import { DAY, ENTRANCES, FACADE, FACILITIES, FOUNTAIN, GATE, NIGHT, OVERVIEW, SITE_META } from '../../../constant/site'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowDownRight, ArrowUpRight, Sun, Moon } from 'lucide-react'
+import { DAY, FACADE, FOUNTAIN, NIGHT } from '../../../constant/site'
 import type { IntroPhase } from '../../../lib/scroll'
 
 import { Picture, PhotoLabel } from './Views'
@@ -151,28 +150,6 @@ export function Dining({ open, full = false }: { open: OpenForm; full?: boolean 
     </figure>
   </section>
 }
-
-export function Amenities({ full = false }: { full?: boolean }) {
-  const [active, setActive] = useState(() => FACILITIES.find(item => '#' + item.id === location.hash) || FACILITIES[0])
-  const Heading = full ? 'h1' : 'h2'
-  return <section data-wrap className={clsx(sharedStyles.wrap, sharedStyles.section, sharedStyles.split, styles.facilities)} id="amenities">
-    <figure data-facility-figure>
-      <div className={styles.facilityStage} data-facility-stage>
-        <Picture src={OVERVIEW} alt="Illustrative view of the grounds" />
-        {FACILITIES.map((item, index) => <button style={{ left: item.x + '%', top: item.y + '%', '--i': index } as CSSProperties} key={item.id} aria-pressed={item === active} aria-label={'Show ' + item.label} className={styles.marker} onClick={() => setActive(item)}><Plus /></button>)}
-      </div>
-      <PhotoLabel src={OVERVIEW} />
-    </figure>
-    <div>
-      <Heading>Guest <em>facilities</em></Heading>
-      <div data-sequence className={styles.facilityList}>{FACILITIES.map(item => <button key={item.id} aria-pressed={active === item} onClick={() => setActive(item)}>{item.label}</button>)}</div>
-      <p aria-live="polite"><span key={active.id} className={styles.selection}>{active.summary}</span></p>
-      <a data-link className={sharedStyles.link} href={full ? '/contact' : '/amenities'}>{full ? 'Plan a visit' : 'View all amenities'} <ArrowUpRight /></a>
-    </div>
-  </section>
-}
-
-
 
 export function Invitation({ open }: { open: OpenForm }) {
   return <section data-dark className={clsx(styles.invitation, sharedStyles.dark)} id="invitation">
