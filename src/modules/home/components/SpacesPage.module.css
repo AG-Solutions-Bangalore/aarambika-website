@@ -69,7 +69,7 @@
   /* Cormorant's tall font boxes stack a dead band between masked lines:
      the descender padding (-0.2em margin trick) leaves a visible gap at
      display sizes. Pull each mask up over the previous line's box. */
-  margin-bottom: -0.52em;
+  margin-bottom: -0.78em;
   padding-block: 0.05em 0.42em;
 }
 

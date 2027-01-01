@@ -77,8 +77,14 @@
 .heroLine {
   display: block;
   overflow: clip;
-  padding-block: 0.06em 0.24em;
-  margin-bottom: -0.2em;
+  /* Same Cormorant dead-band fix as the Spaces hero, tuned for this
+     title's 0.9 line-height so the two lines sit tight without colliding. */
+  margin-bottom: -0.23em;
+  padding-block: 0.06em 0.42em;
+}
+
+.heroLine:last-child {
+  margin-bottom: 0;
 }
 
 .heroLine > span {
