@@ -63,7 +63,6 @@ export function SpacesPage({ open }: { open: OpenForm }) {
     intro
       .from('[data-spaces-line] > span', { yPercent: 140, duration: 1.05, stagger: 0.12 }, 0)
       .from('[data-spaces-intro]', { y: 22, opacity: 0, duration: 0.8 }, 0.28)
-      .from('[data-index-item]', { y: 24, opacity: 0, duration: 0.7, stagger: 0.055 }, 0.42)
 
     page.querySelectorAll<HTMLElement>('[data-space-row]').forEach(row => {
       const body = row.querySelectorAll<HTMLElement>('[data-row-item]')
@@ -126,15 +125,6 @@ export function SpacesPage({ open }: { open: OpenForm }) {
         <p className={styles.heroIntro} data-spaces-intro>
           Six spaces woven through the hall, gardens and rooftop. Explore each one, then tell us which belong in your celebration.
         </p>
-      </div>
-      <div className={shared.wrap + ' ' + styles.indexWrap}>
-        <nav className={styles.index} aria-label="Explore spaces">
-          {views.map(view => <a key={view.id} href={'#space-' + view.id} data-index-item onClick={event => scrollToSpace(event, view.id)}>
-            <span className={styles.indexNumber}>{view.number}</span>
-            <span className={styles.indexLabel}>{view.label}</span>
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </a>)}
-        </nav>
       </div>
       <PhotoLabel src={HALL} />
     </section>

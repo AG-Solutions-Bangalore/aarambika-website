@@ -66,8 +66,19 @@
 .heroLine {
   display: block;
   overflow: clip;
-  padding-block: 0.05em 0.24em;
-  margin-bottom: -0.2em;
+  /* Cormorant's tall font boxes stack a dead band between masked lines:
+     the descender padding (-0.2em margin trick) leaves a visible gap at
+     display sizes. Pull each mask up over the previous line's box. */
+  margin-bottom: -0.52em;
+  padding-block: 0.05em 0.42em;
+}
+
+.heroLine:first-child {
+  padding-top: 0.16em;
+}
+
+.heroLine:last-child {
+  margin-bottom: 0;
 }
 
 .heroLine > span {
@@ -81,66 +92,6 @@
   font-size: clamp(15px, 1.2vw, 17.5px);
   line-height: 1.68;
   color: rgba(248, 245, 238, 0.86);
-}
-
-.indexWrap {
-  position: relative;
-  z-index: 1;
-  width: min(1360px, 100%);
-  margin-top: clamp(32px, 5vh, 56px);
-}
-
-.index {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px clamp(20px, 3vw, 40px);
-  padding-top: 18px;
-  border-top: 1px solid rgba(248, 245, 238, 0.24);
-}
-
-.index a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-block: 11px;
-  border-bottom: 1px solid rgba(248, 245, 238, 0.13);
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(248, 245, 238, 0.86);
-  transition: color 0.25s var(--ease), border-color 0.25s var(--ease);
-}
-
-.index a svg {
-  flex: none;
-  margin-left: auto;
-  opacity: 0.5;
-  color: var(--champagne-soft);
-  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
-}
-
-.index a:hover,
-.index a:focus-visible {
-  color: var(--champagne-soft);
-  border-color: rgba(230, 211, 174, 0.7);
-}
-
-.index a:hover svg,
-.index a:focus-visible svg {
-  opacity: 1;
-  transform: translate(2px, -2px);
-}
-
-.indexNumber {
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-style: italic;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0;
-  color: var(--champagne-soft);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Rows with sticky rail ---------- */
@@ -451,10 +402,6 @@
 }
 
 @media (max-width: 900px) {
-  .index {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .row {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
@@ -479,15 +426,6 @@
 @media (max-width: 560px) {
   .hero .heroTitle {
     font-size: clamp(3.4rem, 15vw, 6rem);
-  }
-
-  .index {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .index a {
-    padding-block: 9px;
-    font-size: 11.5px;
   }
 
   .title {

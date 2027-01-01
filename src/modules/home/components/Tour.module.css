@@ -54,7 +54,7 @@
 [data-dark] .choices button[aria-pressed='true'],
 [data-dark] .choices button:hover {
   background: var(--champagne);
-  color: var(--forest-deep);
+  color: var(--ivory);
   border-color: var(--champagne);
 }
 
@@ -227,7 +227,7 @@
 
 .timeSwitch button[aria-pressed='true'] {
   background: var(--champagne);
-  color: var(--forest-deep);
+  color: var(--ivory);
 }
 
 /* ---------- Location ---------- */

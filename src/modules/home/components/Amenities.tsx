@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Plus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Plus } from 'lucide-react'
 import { FACILITIES, OVERVIEW } from '../../../constant/site'
 import { useMotionPrefs } from '../../../hooks/useMotionPrefs'
 import { gsap, ScrollTrigger, useGSAP } from '../../../lib/gsap'
@@ -115,9 +115,7 @@ export function Amenities({ full = false }: { full?: boolean }) {
             <span>{number(index + 1)} / {number(FACILITIES.length)}</span>
             <button className={shared.circle} aria-label="Next facility" onClick={() => select(index + 1)}><ArrowRight /></button>
           </div>
-          <a className={shared.link} href={full ? '/contact' : '/amenities#' + active.id}>
-            {full ? 'Plan a visit' : 'View all amenities'} <ArrowUpRight />
-          </a>
+         
         </figcaption>
       </figure>
     </div>
