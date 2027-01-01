@@ -276,7 +276,7 @@ export const GALLERY_ITEMS = [
   photo('reception', '/images/celebration-reception.jpg', 'Celebrations', 'Twilight reception', 'Long tables beneath festoon lights.'),
   photo('corporate', '/images/celebration-corporate.jpg', 'Celebrations', 'Corporate gathering', 'A daytime meeting with a garden outlook.'),
   photo('overview', OVERVIEW, 'Architecture', 'The grounds', 'An illustrative overview of the hall and garden.'),
-  photo('material', '/images/provided-terracotta-weaver.jpg', 'Architecture', 'Timber and terracotta', 'Design reference from Rumahuni Permata Pilar, architect Henny Permatasari.'),
+  photo('entrance', '/images/arrival-gate.jpg', 'Architecture', 'Venue entrance', 'A view of the entrance gate from the approach.'),
 ]
 
 export const GALLERY_CATEGORIES = [

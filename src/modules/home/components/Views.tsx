@@ -19,7 +19,7 @@ const frames: Record<string, [number, number, number, number, number, number]> =
   '/images/ref-sculpture.jpeg': [3, 175, 855, 928, 862, 1280],
 }
 
-export function Picture({ src, alt, eager = false }: {src: string; alt: string; eager?: boolean}) {
+export function Picture({ src, alt, eager = false, contain = false }: {src: string; alt: string; eager?: boolean; contain?: boolean}) {
   // Nested SVG images don't inherit native img lazy loading.
   const loadImage = useCallback((image: SVGImageElement | null) => {
     if (!image) return
@@ -36,7 +36,7 @@ export function Picture({ src, alt, eager = false }: {src: string; alt: string; 
   const frame = frames[src]
   if (!frame && src !== GATE) return <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : 'low'} />
   const [x,y,w,h,width,height] = frame || [0,0,1280,856,856,1280]
-  return <svg data-picture className={sharedStyles.picture} viewBox={[x,y,w,h].join(' ')} role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={!alt} preserveAspectRatio="xMidYMid slice">
+  return <svg data-picture style={contain ? { aspectRatio: w + ' / ' + h, width: 'auto', maxWidth: '100%', marginInline: 'auto' } : undefined} className={sharedStyles.picture} viewBox={[x,y,w,h].join(' ')} role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={!alt} preserveAspectRatio={contain ? 'xMidYMid meet' : 'xMidYMid slice'}>
     <image ref={loadImage} width={width} height={height} transform={src === GATE ? 'translate(0 856) rotate(-90)' : undefined}/>
   </svg>
 }
